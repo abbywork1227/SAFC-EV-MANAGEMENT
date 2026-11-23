@@ -20,8 +20,8 @@ const settings = computed(() => props.inactivitySettings)
       <p>員工刷卡進入充電操作介面，或管理者登入管理後台後，系統即開始計算閒置時間。有操作會重新計時；達到提醒時間後顯示倒數視窗，倒數結束仍無操作便自動登出。</p>
       <div class="inactivity-settings-fields">
         <label class="setting-check"><input v-model="settings.enabled" type="checkbox"> 啟用閒置自動登出</label>
-        <label class="setting-control">閒置提醒時間<select v-model.number="settings.idleMinutes" :disabled="!settings.enabled"><option :value="1">1 分鐘</option><option :value="2">2 分鐘</option><option :value="3">3 分鐘</option><option :value="5">5 分鐘（預設）</option><option :value="10">10 分鐘</option><option :value="15">15 分鐘</option><option :value="30">30 分鐘</option></select></label>
-        <label class="setting-control">提醒倒數時間<select v-model.number="settings.warningSeconds" :disabled="!settings.enabled"><option :value="15">15 秒</option><option :value="30">30 秒（預設）</option><option :value="45">45 秒</option><option :value="60">60 秒</option></select></label>
+        <label class="setting-control">閒置提醒<select v-model.number="settings.idleMinutes" :disabled="!settings.enabled"><option :value="1">1 分鐘</option><option :value="2">2 分鐘</option><option :value="3">3 分鐘</option><option :value="5">5 分鐘（預設）</option><option :value="10">10 分鐘</option><option :value="15">15 分鐘</option><option :value="30">30 分鐘</option></select></label>
+        <label class="setting-control">閒置倒數登出<select v-model.number="settings.warningSeconds" :disabled="!settings.enabled"><option :value="15">15 秒</option><option :value="30">30 秒（預設）</option><option :value="45">45 秒</option><option :value="60">60 秒</option></select></label>
         <button class="btn btn-primary setting-save" @click="emit('save-inactivity')">儲存自動登出設定</button>
       </div>
     </section>

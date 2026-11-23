@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 const props = defineProps({ employees: { type: Array, required: true }, suspendEmployeeId: { type: String, default: '' } })
-const emit = defineEmits(['add','toggle-role','toggle-active','bind-card','export','clear-suspend-target'])
+const emit = defineEmits(['add','toggle-role','toggle-active','bind-card','export','import','clear-suspend-target'])
 const search = ref('')
 const cardStatusFilter = ref('全部狀態')
 const bindingDateFrom = ref('')
@@ -12,6 +12,7 @@ const appliedBindingTo = ref('')
 const pageSize = 10
 const cardPage = ref(1)
 const bindingHistoryPage = ref(1)
+const cardTab = ref('list')
 const showAdd = ref(false)
 const importPreview = ref(null)
 const importFileName = ref('')
@@ -190,10 +191,9 @@ function exportCards(){
 </script>
 <template>
 <section class="employees-view">
- <div class="export-toolbar">
-  <button class="btn btn-outline" @click="exportCards">↓ 匯出卡片清單</button>
-  <button class="btn btn-outline" @click="exportBindingHistory">↓ 匯出綁定異動紀錄 Excel</button>
-  <a class="btn btn-outline" href="/員工卡片匯入範本.xlsx" download>↓ 下載 Excel 匯入範本</a><label class="btn btn-primary import-file-button">↑ 匯入員工名單<input type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" @change="readImportFile" hidden /></label>
+ <div class="employee-tools">
+  <div class="employee-tool-block"><div class="employee-tool-group-title">匯出資料</div><div class="employee-tool-group"><button class="btn btn-primary" @click="exportCards">↓ 匯出目前清單</button><button class="btn btn-primary" @click="exportBindingHistory">↓ 匯出異動紀錄</button></div></div>
+  <div class="employee-tool-block"><div class="employee-tool-group-title">匯入資料</div><div class="employee-tool-group"><a class="btn btn-primary" href="/員工卡片匯入範本.xlsx" download>↓ 下載匯入範本</a><label class="btn btn-primary import-file-button">↑ 匯入最新清單<input type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" @change="readImportFile" hidden /></label></div></div>
  </div>
 
  <div class="stats-cards">
@@ -217,10 +217,14 @@ function exportCards(){
  </div>
 
  <!-- 主清單與異動紀錄共用同一個外框，內部採垂直排列 -->
+ <div class="management-tabs">
+  <button :class="{active:cardTab==='list'}" @click="cardTab='list'">卡片清單</button>
+  <button :class="{active:cardTab==='history'}" @click="cardTab='history'">卡片異動紀錄</button>
+ </div>
  <div class="management-combined-section employee-card-management-panel">
-  <section class="management-list-block">
+  <section v-if="cardTab==='list'" class="management-list-block">
    <div class="section-heading">
-    <div><h2>授權卡片清單</h2></div>
+    <div><h3>卡片清單</h3></div>
    </div>
    <div class="table-wrap">
     <table>
@@ -248,8 +252,8 @@ function exportCards(){
    </div>
   </section>
 
-  <section class="management-history-block">
-   <div class="section-heading"><div><h3>卡片綁定異動紀錄</h3></div></div>
+  <section v-else class="management-history-block">
+   <div class="section-heading"><div><h3>卡片異動紀錄</h3></div></div>
    <div class="table-summary">綁定異動紀錄查詢結果：{{filteredBindingHistory.length}} 筆</div>
    <div class="table-wrap">
     <table>

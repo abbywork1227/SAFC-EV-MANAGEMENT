@@ -8,7 +8,7 @@
 .entry-option:hover{border-color:#3974e8;background:#f8fbff;transform:translateY(-2px)}.entry-option span{font-size:34px}.entry-option strong{font-size:20px}.entry-option small{font-size:12px;color:#78869a}
 .rfid-box{margin-top:26px;padding:24px;background:#f6f8fb;border-radius:15px}.rfid-box h2{margin:10px 0 5px}.field-label,.form-label{display:block;text-align:left;font-size:12px;color:#64748b;margin:18px 0 6px}
 .text-input,.filter-field input,.filter-field select,.form-grid input,.form-grid select,.form-label input{width:100%;border:1px solid #dce3ec;border-radius:9px;background:#fff;padding:11px 12px;color:#263548;outline:none}.text-input:focus,input:focus,select:focus{border-color:#4d7fe1;box-shadow:0 0 0 3px #3974e81a}
-.error-text{color:#b73535;font-size:13px}.text-button{background:transparent;color:#52657d;padding:10px}.demo-hint{font-size:11px;color:#8b97a8;margin:14px 0 0}
+.error-text{color:#b73535;font-size:13px}.text-button{appearance:none;-webkit-appearance:none;border:0;outline:0;background:transparent;color:#52657d;padding:10px;font:inherit;font-size:12px;cursor:pointer;border-radius:8px}.text-button:hover{background:#f1f4f8;color:#263d59}.text-button:focus-visible{outline:2px solid #8b6bd1;outline-offset:2px}.demo-hint{font-size:11px;color:#8b97a8;margin:14px 0 0}
 .btn{border:0;border-radius:9px;padding:10px 14px;font-weight:650;font-size:13px;transition:.15s}.btn-primary{background:#2864dc;color:white}.btn-primary:hover{background:#1d53bf}.btn-outline{background:#fff;border:1px solid #dce3ec;color:#34465d}.btn-outline:hover{border-color:#7d9cda;background:#f8fbff}.btn-light{background:#eef2f7;color:#34465d}.btn-danger-light{background:#fff0f0;color:#b73535}.btn-disabled{background:#edf0f4;color:#9aa5b4}.btn-small{padding:7px 10px;font-size:12px}.full-width{width:100%;margin-top:12px}
 .admin-layout{min-height:100vh;display:flex}.sidebar{width:248px;background:#14283f;color:#fff;padding:25px 16px;display:flex;flex-direction:column;flex-shrink:0}
 .brand{display:flex;align-items:center;gap:11px;padding:2px 10px 27px}.brand-mark{width:38px;height:38px;display:grid;place-items:center;border-radius:11px;background:#284766;font-size:21px}.brand small{display:block;color:#9fb2c7;font-size:9px;letter-spacing:1px}.brand strong{display:block;font-size:16px;margin-top:5px}
@@ -241,3 +241,124 @@ body{background:#f5f2f8;color:#35115f}
 /* V8.6.8 unified account controls and visible idle countdown */
 .account-actions{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-shrink:0}.account-name{font-size:14px;font-weight:700;color:#34205f;white-space:nowrap}.idle-clock{display:inline-flex;align-items:center;gap:7px;padding:9px 12px;border:1px solid #d9c9ef;border-radius:10px;background:#f5efff;color:#4b1d87;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.4px;white-space:nowrap}.idle-clock-dot{width:7px;height:7px;border-radius:50%;background:#18a779}.admin-account-actions{margin-left:auto}.employee-header>div:first-child{min-width:0}.employee-header .account-actions{margin-left:auto}.topbar{flex-wrap:wrap}.topbar>div:first-child{min-width:0}.topbar .account-actions{margin-left:auto}
 @media(max-width:760px){.employee-header{gap:12px;flex-wrap:wrap}.employee-header .account-actions{width:100%;justify-content:flex-end;flex-wrap:wrap}.admin-account-actions{width:100%;justify-content:flex-end}.topbar{align-items:center}.account-name{font-size:12px}.idle-clock{padding:7px 9px;font-size:12px}}
+
+/* V8.7.0: employee station selection card interaction */
+.station-card.selectable-station{cursor:pointer;transition:border-color .16s ease,background .16s ease,box-shadow .16s ease,transform .16s ease}
+.station-card.selectable-station:not(.disabled):hover{border-color:#8b65c7;background:#faf7ff;box-shadow:0 5px 16px rgba(75,22,136,.10);transform:translateY(-2px)}
+.station-card.selectable-station:not(.disabled):focus-visible{outline:3px solid rgba(105,63,173,.28);outline-offset:2px;border-color:#693fad}
+.station-card.selectable-station:not(.disabled) .station-detail{color:#693fad}
+.station-card.selectable-station.disabled{cursor:not-allowed}
+.station-card .station-select-hint{font-size:11px;color:#693fad;font-weight:650;margin-top:2px}
+.employee-tools{display:flex;align-items:flex-end;gap:16px;flex-wrap:nowrap;margin:0 0 14px}
+.employee-tool-group{display:flex;align-items:center;gap:8px;min-width:0}
+.employee-tool-group-title{font-size:11px;font-weight:700;color:#718096;white-space:nowrap;margin-right:2px}
+.employee-tool-group .btn{white-space:nowrap}
+.employee-tool-spacer{flex:1}
+.employee-import-input{display:none}
+@media(max-width:1050px){.employee-tools{overflow-x:auto;padding-bottom:5px}.employee-tool-spacer{min-width:8px}}
+
+.employee-tools{display:flex;align-items:flex-end;gap:22px;flex-wrap:nowrap;margin:0 0 14px}
+.employee-tool-block{display:flex;flex-direction:column;gap:7px;min-width:0}
+.employee-tool-group{display:flex;align-items:center;gap:8px;min-width:0}
+.employee-tool-group-title{font-size:11px;font-weight:700;color:#718096;white-space:nowrap}
+.employee-tool-group .btn{white-space:nowrap;text-decoration:none}
+.employee-import-input{display:none}
+@media(max-width:900px){.employee-tools{overflow-x:auto;padding-bottom:6px}}
+
+/* V8.7.1: employee station action button hierarchy */
+.employee-grid .station-card .btn{width:100%;min-height:48px;align-self:stretch;display:flex;align-items:center;justify-content:center;font-size:14px}
+.employee-grid .station-card{gap:14px}
+
+/* V8.7.2: shared management-page tabs */
+.management-tabs{display:flex;gap:8px;margin:18px 0 0;border-bottom:1px solid #e4dceB}
+.management-tabs button{padding:12px 18px;border:0;border-bottom:3px solid transparent;background:transparent;color:#756b82;font-weight:700;font-size:13px;cursor:pointer;transition:color .15s,border-color .15s}
+.management-tabs button:hover{color:#4b1688}
+.management-tabs button.active{color:#4b1688;border-bottom-color:#ffcf00}
+.management-tabs + .management-combined-section,.management-tabs + .point-combined-section{margin-top:0;border-top:0;border-radius:0 0 13px 13px}
+.management-tabs + .management-combined-section{padding-top:18px}
+.point-summary-cards{margin-top:18px}
+.management-tabs button:focus-visible{outline:2px solid #8b65c7;outline-offset:2px}
+
+/* V8.8.0 Brand UI unification: DM purple / yellow / cyan */
+:root{
+  --brand-purple:#4B1688;
+  --brand-yellow:#FFD400;
+  --brand-cyan:#20B8C8;
+  --brand-lilac:#F0E9FA;
+  --brand-page:#F5F2F8;
+}
+.btn-primary{background:var(--brand-purple)!important;border-color:var(--brand-purple)!important;color:#fff!important}
+.management-tabs,.report-tabs{display:flex;align-items:stretch;gap:8px;margin:18px 0 0;border-bottom:1px solid #ded6e8}
+.management-tabs button,.report-tabs button{
+  appearance:none;outline:none;box-shadow:none;
+  padding:12px 17px;margin:0;
+  border:0;border-bottom:3px solid transparent!important;border-radius:0!important;
+  background:transparent!important;color:#718096!important;
+  font-size:14px!important;line-height:1.4;font-weight:700!important;
+  cursor:pointer;transition:color .15s,border-color .15s;
+}
+.management-tabs button:hover,.report-tabs button:hover{color:var(--brand-purple)!important}
+.management-tabs button.active,.report-tabs button.active{
+  color:var(--brand-purple)!important;
+  border-bottom-color:var(--brand-yellow)!important;
+  background:transparent!important;
+}
+.management-tabs button:focus,.report-tabs button:focus{outline:none!important;box-shadow:none!important}
+.management-tabs button:focus-visible,.report-tabs button:focus-visible{outline:none!important;box-shadow:none!important}
+.report-panel{
+  background:#fff;border:1px solid #e5eaf1;border-top:0;
+  border-radius:0 0 13px 13px;padding:22px;
+}
+.report-panel h3,.management-list-block>h3,.management-history-block>h3,
+.management-list-block .section-heading h3,.management-history-block .section-heading h3{
+  margin:0 0 12px!important;font-size:18px!important;line-height:1.45;
+  font-weight:700!important;color:var(--brand-purple)!important;
+}
+.management-tabs + .management-combined-section,.management-tabs + .point-combined-section{margin-top:0;border-top:0;border-radius:0 0 13px 13px}
+.management-tabs + .management-combined-section{padding-top:18px}
+.report-summary-cards,.point-summary-cards{margin:16px 0}
+.stats-cards article,.report-summary-cards article,.point-summary-cards article{
+  background:var(--brand-lilac)!important;border:1px solid #e4d8f2!important;
+  border-radius:13px;padding:18px;display:flex;flex-direction:column;gap:7px;
+}
+.stats-cards small,.report-summary-cards small,.point-summary-cards small{color:#715493!important;font-size:14px}
+.stats-cards strong,.report-summary-cards strong,.point-summary-cards strong{color:var(--brand-purple)!important}
+.stats-cards span,.report-summary-cards span,.point-summary-cards span{color:#806b98!important}
+.report-filter-panel{align-items:flex-end}
+.report-filter-panel .filter-field{min-width:170px}
+.report-panel .bar-chart span{background:linear-gradient(180deg,var(--brand-cyan),var(--brand-purple))!important}
+.device-bars i{background:var(--brand-cyan)!important}
+
+/* V8.8.1: summary cards option A - white surface, brand-purple figures */
+.stats-cards article,
+.stats-cards.status-five article,
+.stats-cards.report-summary-cards article,
+.stats-cards.point-summary-cards article,
+.report-summary-cards article,
+.point-summary-cards article{
+  background:#FFFFFF!important;
+  border:1px solid #E1E8F0!important;
+  border-radius:13px!important;
+  box-shadow:none!important;
+}
+.stats-cards article small,
+.report-summary-cards article small,
+.point-summary-cards article small{
+  color:#718096!important;
+}
+.stats-cards article strong,
+.report-summary-cards article strong,
+.point-summary-cards article strong{
+  color:#4B1688!important;
+}
+.stats-cards article span,
+.report-summary-cards article span,
+.point-summary-cards article span{
+  color:#8793A3!important;
+}
+/* Remove the redundant divider above the card-binding history content */
+.employee-card-management-panel>.management-history-block{
+  margin-top:0!important;
+  padding-top:18px!important;
+  border-top:0!important;
+}

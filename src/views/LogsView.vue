@@ -26,7 +26,7 @@ function changePage(next) { page.value = Math.min(pageCount.value, Math.max(1, n
 </script>
 <template>
   <section>
-    <div class="export-toolbar"><button class="btn btn-primary" @click="emit('export', filtered)">↓ 匯出目前查詢結果</button></div>
+    <div class="export-toolbar"><button class="btn btn-primary" @click="emit('export', filtered)">↓ 匯出使用紀錄</button></div>
     <div class="filter-panel">
       <div class="filter-field"><label>開始日期</label><input type="date" v-model="dateFrom" /></div>
       <div class="filter-field"><label>結束日期</label><input type="date" v-model="dateTo" /></div>

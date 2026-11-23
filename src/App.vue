@@ -31,15 +31,19 @@ let countdownTimer = null
 let displayCountdownTimer = null
 
 const navItems = [
-  { id: 'dashboard', label: '設備總覽／狀態管理', icon: '▦' },
+  { id: 'dashboard', label: '設備狀態管理', icon: '▦' },
   { id: 'reports', label: '統計報表', icon: '▥' },
-  { id: 'logs', label: '使用紀錄 LOG', icon: '≡' },
+  { id: 'logs', label: '設備使用紀錄', icon: '≡' },
   { id: 'points', label: '員工積點（暫定功能）', icon: '★' },
-  { id: 'employees', label: '員工／卡片管理', icon: '♙' },
+  { id: 'employees', label: '卡片管理', icon: '♙' },
   { id: 'settings', label: '系統設定', icon: '⚙' }
 ]
 
-const pageTitle = computed(() => navItems.find(x => x.id === activePage.value)?.label || '設備總覽')
+const pageTitle = computed(() => ({
+  dashboard: '設備狀態管理',
+  logs: '設備使用紀錄',
+  employees: '卡片管理'
+}[activePage.value] || navItems.find(x => x.id === activePage.value)?.label || '設備總覽'))
 
 function clearInactivityTimers() {
   clearTimeout(inactivityTimer)
@@ -240,12 +244,13 @@ function downloadCsv(filename, rows) {
     </header>
     <div class="helper-banner">僅可選擇「可使用」的充電位置。選擇設備後，系統會顯示對應 QR Code。</div>
     <div class="station-grid employee-grid">
-      <article v-for="station in stations" :key="station.id" class="station-card" :class="{ disabled: station.status !== 'available' }">
+      <article v-for="station in stations" :key="station.id" class="station-card selectable-station" :class="{ disabled: station.status !== 'available' }" :role="station.status === 'available' ? 'button' : undefined" :tabindex="station.status === 'available' ? 0 : undefined" @click="station.status === 'available' && openQr(station, 'employee')" @keydown.enter.prevent="station.status === 'available' && openQr(station, 'employee')" @keydown.space.prevent="station.status === 'available' && openQr(station, 'employee')">
         <div class="station-top"><strong>{{ station.id }}</strong><span class="status" :class="station.status">{{ statusLabels[station.status] }}</span></div>
         
-        <button class="btn" :class="station.status === 'available' ? 'btn-primary' : 'btn-disabled'" :disabled="station.status !== 'available'" @click="openQr(station, 'employee')">
+        <button class="btn" :class="station.status === 'available' ? 'btn-primary' : 'btn-disabled'" :disabled="station.status !== 'available'" @click.stop="openQr(station, 'employee')">
           {{ station.status === 'available' ? '選擇此設備' : '目前無法使用' }}
         </button>
+        
       </article>
     </div>
   </div>

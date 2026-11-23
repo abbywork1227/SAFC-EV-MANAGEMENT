@@ -26,6 +26,7 @@ const deviceAxisTicks = computed(() => Array.from({length:6},(_,i)=>Math.round(d
 const activeUsers = {'A02':'陳小華','A05':'黃志偉','A07':'許庭瑜','F01-1':'王小明'}
 function setPeriod(value){ period.value=value; const end='2026-11-18'; dateTo.value=end; if(value==='本月') dateFrom.value='2026-11-01'; else if(value==='本年度') dateFrom.value='2026-01-01'; else dateFrom.value='2026-10-20'; appliedFrom.value=dateFrom.value; appliedTo.value=dateTo.value }
 function applyReportFilters(){ appliedFrom.value=dateFrom.value; appliedTo.value=dateTo.value }
+function clearReportFilters(){ dateFrom.value=''; dateTo.value=''; appliedFrom.value=''; appliedTo.value='' }
 
 const totalUseMinutes = computed(() => filteredLogs.value.reduce((sum, log) => {
  const d=String(log.duration||''); const h=d.match(/(\d+)\s*小時/); const m=d.match(/(\d+)\s*分/)
@@ -53,6 +54,7 @@ const appliedStatusTo = ref('')
 const pageSize = 10
 const stationPage = ref(1)
 const statusHistoryPage = ref(1)
+const equipmentTab = ref('list')
 const pagedStations = computed(() => filteredStations.value.slice((stationPage.value-1)*pageSize, stationPage.value*pageSize))
 const pagedStatusHistory = computed(() => filteredStatusHistory.value.slice((statusHistoryPage.value-1)*pageSize, statusHistoryPage.value*pageSize))
 const stationPageCount = computed(() => Math.max(1, Math.ceil(filteredStations.value.length/pageSize)))
@@ -89,6 +91,7 @@ const appliedPointFrom = ref('')
 const appliedPointTo = ref('')
 const pointRowsPage = ref(1)
 const pointHistoryPage = ref(1)
+const pointsTab = ref('employees')
 const pagedPointRows = computed(() => filteredPointRows.value.slice((pointRowsPage.value-1)*pageSize,pointRowsPage.value*pageSize))
 const pagedPointHistory = computed(() => filteredPointHistory.value.slice((pointHistoryPage.value-1)*pageSize,pointHistoryPage.value*pageSize))
 const pointRowsPageCount = computed(() => Math.max(1,Math.ceil(filteredPointRows.value.length/pageSize)))
@@ -101,11 +104,13 @@ const filteredPointHistory = computed(() => pointHistory.value.filter(x => {
  const keyword=appliedPointKeyword.value.trim().toLowerCase()
  return dateOk && (!keyword || `${x.id} ${x.name} ${x.reason}`.toLowerCase().includes(keyword))
 }))
+const pointPeriodEmployeeCount = computed(() => new Set(filteredPointHistory.value.map(x => x.id)).size)
+const pointPeriodTotal = computed(() => filteredPointHistory.value.reduce((sum, x) => sum + Number(x.amount || 0), 0))
+const pointManualCount = computed(() => filteredPointHistory.value.filter(x => x.operator !== '系統').length)
 const filteredPointRows = computed(() => {
- const hasFilters=!!(appliedPointFrom.value || appliedPointTo.value || appliedPointKeyword.value.trim())
- if(!hasFilters) return pointRows.value
- const matchedIds=new Set(filteredPointHistory.value.map(x=>x.id))
- return pointRows.value.filter(x=>matchedIds.has(x.id))
+ const keyword=appliedPointKeyword.value.trim().toLowerCase()
+ if(!keyword) return pointRows.value
+ return pointRows.value.filter(x => `${x.id} ${x.name} ${x.reason}`.toLowerCase().includes(keyword))
 })
 function applyPointFilters(){appliedPointFrom.value=pointDateFrom.value;appliedPointTo.value=pointDateTo.value;appliedPointKeyword.value=pointKeyword.value;pointRowsPage.value=1;pointHistoryPage.value=1}
 function clearPointFilters(){pointKeyword.value='';appliedPointKeyword.value='';pointDateFrom.value='';pointDateTo.value='';appliedPointFrom.value='';appliedPointTo.value='';pointRowsPage.value=1;pointHistoryPage.value=1}
@@ -145,16 +150,16 @@ function exportStatusHistory(){ const rows=[['異動時間','設備','原狀態'
   <div class="note-box">目前為前端展示操作；正式版需將圖片複製至本機儲存路徑，並保存公告資料及排序。</div>
  </template>
  <template v-else-if="page==='reports'">
-  <div class="export-toolbar"><button class="btn btn-primary" @click="notice('報表匯出示意：正式版將輸出 Excel 至 USB')">↓ 匯出 Excel（USB）</button></div>
-  <div class="filter-panel"><div class="filter-field"><label>統計區間</label><select :value="period" @change="setPeriod($event.target.value)"><option>本月</option><option>本年度</option><option>近 30 天</option></select></div><div class="filter-field"><label>起始日期</label><input type="date" v-model="dateFrom" /></div><div class="filter-field"><label>結束日期</label><input type="date" v-model="dateTo" /></div><button class="btn btn-outline" @click="applyReportFilters">查詢</button></div>
+  <div class="export-toolbar"><button class="btn btn-primary" @click="notice('報表匯出示意：正式版將輸出 Excel 至 USB')">↓ 匯出統計報表</button></div>
   <div class="stats-cards report-summary-cards"><article><small>充電總次數</small><strong>{{filteredLogs.length}}</strong><span>次｜選定期間</span></article><article><small>累計使用時數</small><strong>{{totalUseHours}}</strong><span>小時</span></article><article><small>平均單次使用時間</small><strong class="summary-long">{{averageUseLabel}}</strong><span>每次充電平均</span></article><article><small>設備使用率</small><strong>{{historicalUtilization}}</strong><span>依設備數與期間時數估算</span></article></div>
-  <div class="report-tabs"><button :class="{active:activeTab==='usage'}" @click="activeTab='usage'">使用趨勢</button><button :class="{active:activeTab==='device'}" @click="activeTab='device'">設備統計</button></div>
-  <div class="report-panel" v-if="activeTab==='usage'"><h3>24 小時使用趨勢</h3><p>依目前查詢結果統計各時段充電開始次數；調整日期並按查詢後，圖表與數字會同步更新。</p><div class="bar-chart"><div v-for="(v,i) in hourlyCounts" :key="i"><span :style="{height:Math.max(3,(v/maxHourly)*100)+'%'}"></span><small v-if="i%3===0">{{String(i).padStart(2,'0')}}:00</small></div></div><div v-if="!filteredLogs.length" class="empty-cell">此統計區間沒有紀錄</div></div>
-  <div class="report-panel" v-else-if="activeTab==='device'"><h3>各設備使用次數排行</h3><div class="device-bars device-bars-single"><div class="device-chart-rows"><div v-for="s in deviceCounts" :key="s.id"><label>{{s.id}}</label><span><i :style="{width:Math.min(100,(s.count/deviceAxisMax)*100)+'%'}"></i></span><b>{{s.count}} 次</b></div></div><div class="device-axis"><span v-for="tick in deviceAxisTicks" :key="tick">{{tick}}</span></div><p class="chart-caption">橫軸：使用次數（次）；刻度依目前資料統一顯示。</p></div><div v-if="!filteredLogs.length" class="empty-cell">此統計區間沒有紀錄</div></div>
+  <div class="filter-panel report-filter-panel"><div class="filter-field"><label>起始日期</label><input type="date" v-model="dateFrom" /></div><div class="filter-field"><label>結束日期</label><input type="date" v-model="dateTo" /></div><button class="btn btn-outline" @click="applyReportFilters">查詢</button><button class="btn btn-light" @click="clearReportFilters">清除條件</button></div>
+  <div class="management-tabs report-tabs"><button :class="{active:activeTab==='usage'}" @click="activeTab='usage'">使用趨勢</button><button :class="{active:activeTab==='device'}" @click="activeTab='device'">設備統計</button></div>
+  <div class="report-panel" v-if="activeTab==='usage'"><h3>使用趨勢</h3><p>24 小時充電開始次數分布；調整日期並按查詢後，圖表與數字會同步更新。</p><div class="bar-chart"><div v-for="(v,i) in hourlyCounts" :key="i"><span :style="{height:Math.max(3,(v/maxHourly)*100)+'%'}"></span><small v-if="i%3===0">{{String(i).padStart(2,'0')}}:00</small></div></div><div v-if="!filteredLogs.length" class="empty-cell">此統計區間沒有紀錄</div></div>
+  <div class="report-panel" v-else-if="activeTab==='device'"><h3>設備統計</h3><p>各設備於選定期間內的使用次數。</p><div class="device-bars device-bars-single"><div class="device-chart-rows"><div v-for="s in deviceCounts" :key="s.id"><label>{{s.id}}</label><span><i :style="{width:Math.min(100,(s.count/deviceAxisMax)*100)+'%'}"></i></span><b>{{s.count}} 次</b></div></div><div class="device-axis"><span v-for="tick in deviceAxisTicks" :key="tick">{{tick}}</span></div><p class="chart-caption">橫軸：使用次數（次）；刻度依目前資料統一顯示。</p></div><div v-if="!filteredLogs.length" class="empty-cell">此統計區間沒有紀錄</div></div>
   <div class="note-box">目前圖表依展示用紀錄計算，選擇統計區間並按查詢後會更新；實際資料以本機紀錄為準。設備使用率以累計使用時間除以設備數及查詢期間總可用時數估算，正式版仍需確認統計口徑。現有電流感測無法直接取得 kWh。</div>
  </template>
  <template v-else-if="page==='equipment'">
-   <div class="export-toolbar"><button class="btn btn-outline" @click="exportStatusHistory">↓ 匯出設備異動紀錄 Excel</button></div>
+   <div class="export-toolbar"><button class="btn btn-primary" @click="exportStatusHistory">↓ 匯出設備異動紀錄</button></div>
    
   <div class="stats-cards status-five">
    <article><small>可使用</small><strong>{{stations.filter(s=>s.status==='available').length}}</strong><span>個設備</span></article>
@@ -170,15 +175,24 @@ function exportStatusHistory(){ const rows=[['異動時間','設備','原狀態'
     <button class="btn btn-outline" @click="applyStatusFilters">查詢</button>
     <button class="btn btn-light" @click="clearStatusFilters">清除條件</button>
    </div>
-   <div class="management-combined-section">
+  <div class="management-tabs">
+    <button :class="{active:equipmentTab==='list'}" @click="equipmentTab='list'">設備清單</button>
+    <button :class="{active:equipmentTab==='history'}" @click="equipmentTab='history'">設備異動紀錄</button>
+  </div>
+  <div class="management-combined-section">
+    <section v-if="equipmentTab==='list'" class="management-list-block">
    <div class="section-heading equipment-status-heading"><div><h3>設備清單</h3><p>顯示 {{filteredStations.length}} 台設備</p></div><button class="btn btn-primary" @click="saveStatuses">儲存設備狀態</button></div>
-   <div class="station-grid"> <article v-for="s in pagedStations" :key="s.id" class="station-card"><div class="station-top"><strong>{{s.id}}</strong><span class="status" :class="s.status==='maintenance'?'neutral':s.status">{{s.status==='available'?'可使用':s.status==='charging'?'使用中':s.status==='maintenance'?'維修中':s.status==='fault'?'故障中':'離線'}}</span></div><div class="filter-field"><label>管理者狀態設定</label><select v-model="s.status"><option value="available">可使用</option><option value="maintenance">維修中</option><option value="fault">故障中</option></select></div><div v-if="s.status==='charging'" class="current-user">目前使用者：<strong>{{activeUsers[s.id] || '員工示意資料'}}</strong></div><div v-if="s.status!==originalStatuses[s.id]" class="filter-field"><label>狀態變更原因（必填）</label><input v-model="changeReasons[s.id]" placeholder="例如：設備異常，暫停開放檢修" /></div></article></div>
+   <div class="station-grid"> <article v-for="s in pagedStations" :key="s.id" class="station-card management-station-card"><div class="station-top"><strong>{{s.id}}</strong><span class="status" :class="s.status==='maintenance'?'neutral':s.status">{{s.status==='available'?'可使用':s.status==='charging'?'使用中':s.status==='maintenance'?'維修中':s.status==='fault'?'故障中':'離線'}}</span></div><div class="filter-field"><label>管理者狀態設定</label><select v-model="s.status"><option value="available">可使用</option><option value="maintenance">維修中</option><option value="fault">故障中</option></select></div><div v-if="s.status==='charging'" class="current-user">目前使用者：<strong>{{activeUsers[s.id] || '員工示意資料'}}</strong></div><div v-if="s.status!==originalStatuses[s.id]" class="filter-field"><label>狀態變更原因（必填）</label><input v-model="changeReasons[s.id]" placeholder="例如：設備異常，暫停開放檢修" /></div></article></div>
    <div class="pagination-row"><span>共 {{filteredStations.length}} 台設備｜每頁 10 筆</span><div class="pagination-controls"><button class="btn btn-small btn-outline" :disabled="stationPage<=1" @click="changeStationPage(stationPage-1)">上一頁</button><span>第 {{stationPage}} / {{stationPageCount}} 頁</span><button class="btn btn-small btn-outline" :disabled="stationPage>=stationPageCount" @click="changeStationPage(stationPage+1)">下一頁</button></div></div>
   
-  <div class="section-heading equipment-history-heading" style="margin-top:26px"><div><h3>設備狀態異動紀錄</h3><p>查詢結果：{{filteredStatusHistory.length}} 筆</p></div></div>
+    </section>
+    <section v-else class="management-history-block">
+  <h3>設備異動紀錄</h3>
+   <div class="table-summary">設備異動紀錄：{{filteredStatusHistory.length}} 筆</div>
    <div class="table-wrap"><table><thead><tr><th>異動時間</th><th>設備</th><th>原狀態</th><th>新狀態</th><th>變更原因</th><th>操作人員</th></tr></thead><tbody><tr v-for="i in pagedStatusHistory" :key="i.id"><td>{{i.time}}</td><td>{{i.station}}</td><td>{{i.from}}</td><td>{{i.to}}</td><td>{{i.reason}}</td><td>{{i.operator}}</td></tr><tr v-if="!filteredStatusHistory.length"><td colspan="6" class="empty-cell">沒有符合條件的設備異動紀錄</td></tr></tbody></table></div>
    <div class="pagination-row"><span>共 {{filteredStatusHistory.length}} 筆紀錄｜每頁 10 筆</span><div class="pagination-controls"><button class="btn btn-small btn-outline" :disabled="statusHistoryPage<=1" @click="changeStatusHistoryPage(statusHistoryPage-1)">上一頁</button><span>第 {{statusHistoryPage}} / {{statusHistoryPageCount}} 頁</span><button class="btn btn-small btn-outline" :disabled="statusHistoryPage>=statusHistoryPageCount" @click="changeStatusHistoryPage(statusHistoryPage+1)">下一頁</button></div></div>
-   </div>
+    </section>
+  </div>
   <div class="note-box">設備總覽與狀態管理已整合於同一頁。電流訊號可判斷充電開始及停止，但充電停止不代表車輛已離開；維修中及故障中均由管理者手動設定，儲存時填寫原因並留下異動紀錄。</div>
  </template>
  <template v-else-if="page==='points'">
@@ -188,6 +202,12 @@ function exportStatusHistory(){ const rows=[['異動時間','設備','原狀態'
     
     <p>查看員工目前累計扣點及每筆扣點紀錄。</p> -->
   </div></div>
+  <div class="stats-cards point-summary-cards">
+    <article><small>期間扣點員工</small><strong>{{pointPeriodEmployeeCount}}</strong><span>人</span></article>
+    <article><small>期間扣點總數</small><strong>{{pointPeriodTotal}}</strong><span>點</span></article>
+    <article><small>期間扣點筆數</small><strong>{{filteredPointHistory.length}}</strong><span>筆</span></article>
+    <article><small>期間手動調整筆數</small><strong>{{pointManualCount}}</strong><span>筆</span></article>
+  </div>
    <div class="filter-panel history-filter">
     <div class="filter-field search-field"><label>搜尋員工／扣點原因</label><input v-model="pointKeyword" placeholder="員工編號、姓名或扣點原因" /></div>
    <div class="filter-field"><label>扣點開始日期</label><input type="date" v-model="pointDateFrom" /></div>
@@ -195,18 +215,27 @@ function exportStatusHistory(){ const rows=[['異動時間','設備','原狀態'
    <button class="btn btn-outline" @click="applyPointFilters">查詢</button>
    <button class="btn btn-light" @click="clearPointFilters">清除條件</button>
   </div>
+  <div class="management-tabs">
+    <button :class="{active:pointsTab==='employees'}" @click="pointsTab='employees'">員工累計扣點</button>
+    <button :class="{active:pointsTab==='history'}" @click="pointsTab='history'">違規扣點紀錄</button>
+  </div>
   <div class="point-combined-section">
+    <section v-if="pointsTab==='employees'" class="management-list-block">
    <h3>員工累計扣點</h3>
    <div class="table-wrap"><table><thead><tr><th>員工編號</th><th>員工姓名</th><th>累計扣點</th><th>卡片處置</th><th>最近扣點原因</th><th>操作</th></tr></thead><tbody>
     <tr v-for="row in pagedPointRows" :key="row.id"><td>{{row.id}}</td><td>{{row.name}}</td><td>{{row.points}} / 3 點</td><td>{{row.points>=3?'達門檻，待停用':'正常使用'}}</td><td>{{row.reason}}</td><td><button class="btn btn-small btn-outline" @click="openPointModal(row)">＋ 手動扣點</button></td></tr>
     <tr v-if="!filteredPointRows.length"><td colspan="6" class="empty-cell">沒有符合條件的員工</td></tr>
    </tbody></table></div>
-   <h3 class="point-history-heading">違規扣點紀錄</h3>
+    </section>
+    <section v-else class="management-history-block">
+   
+   <h3>違規扣點紀錄</h3>
    <div class="table-summary">查詢結果：{{filteredPointHistory.length}} 筆</div>
    <div class="table-wrap"><table><thead><tr><th>異動時間</th><th>員工</th><th>異動點數</th><th>異動方式</th><th>原因</th><th>操作人員</th></tr></thead><tbody>
     <tr v-for="(item,index) in pagedPointHistory" :key="index"><td>{{item.time}}</td><td>{{item.name}}（{{item.id}}）</td><td>-{{item.amount}}</td><td>{{item.operator==='系統'?'自動扣點（暫定）':'管理者手動扣點'}}</td><td>{{item.reason}}</td><td>{{item.operator}}</td></tr>
     <tr v-if="!filteredPointHistory.length"><td colspan="6" class="empty-cell">沒有符合條件的扣點紀錄</td></tr>
    </tbody></table></div>
+    </section>
   </div>
   <div v-if="pointModal" class="modal-backdrop" @click.self="pointModal=null"><div class="dialog"><div class="dialog-head"><h3>管理者手動扣點</h3><button class="icon-close" @click="pointModal=null">×</button></div><p>{{pointModal.name}}（{{pointModal.id}}）目前累計 {{pointModal.points}} / 3 點</p><label>本次扣點<select v-model="pointAmount"><option value="1">1 點</option><option value="2">2 點</option><option value="3">3 點</option></select></label><label>扣點原因<input v-model="pointReason" placeholder="請輸入違規原因" /></label><div class="dialog-actions"><button class="btn btn-light" @click="pointModal=null">取消</button><button class="btn btn-primary" @click="savePointDeduction">確認扣點</button></div></div></div>
  </template>
