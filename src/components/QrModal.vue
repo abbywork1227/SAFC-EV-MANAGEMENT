@@ -1,8 +1,12 @@
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue'
-const props = defineProps({ station: { type: Object, required: true }, purpose: { type: String, default: 'admin' } })
+const props = defineProps({
+  station: { type: Object, required: true },
+  purpose: { type: String, default: 'admin' },
+  displaySeconds: { type: Number, default: 40 }
+})
 const emit = defineEmits(['close'])
-const seconds = ref(40)
+const seconds = ref(props.displaySeconds)
 let timer
 onMounted(() => { if (props.purpose === 'employee') timer = setInterval(() => { seconds.value--; if (seconds.value <= 0) emit('close') }, 1000) })
 onUnmounted(() => clearInterval(timer))

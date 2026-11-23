@@ -21,6 +21,13 @@ const qrStation = ref(null)
 const qrPurpose = ref('employee')
 const suspendEmployeeId = ref('')
 const inactivitySettings = ref({ enabled: true, idleMinutes: 5, warningSeconds: 30 })
+const qrDisplaySeconds = ref(40)
+const vehicleOccupancyMinutes = ref(60)
+const systemSettings = computed(() => ({
+  ...inactivitySettings.value,
+  qrDisplaySeconds: qrDisplaySeconds.value,
+  vehicleOccupancyMinutes: vehicleOccupancyMinutes.value
+}))
 const showInactivityWarning = ref(false)
 const inactivityCountdown = ref(30)
 const inactivityRemaining = ref(300)
@@ -32,10 +39,10 @@ let displayCountdownTimer = null
 
 const navItems = [
   { id: 'dashboard', label: '設備狀態管理', icon: '▦' },
-  { id: 'reports', label: '統計報表', icon: '▥' },
   { id: 'logs', label: '設備使用紀錄', icon: '≡' },
-  { id: 'points', label: '員工積點（暫定功能）', icon: '★' },
+  { id: 'reports', label: '統計報表', icon: '▥' },
   { id: 'employees', label: '卡片管理', icon: '♙' },
+  { id: 'points', label: '員工積點（暫定功能）', icon: '★' },
   { id: 'settings', label: '系統設定', icon: '⚙' }
 ]
 
@@ -97,21 +104,43 @@ function continueUsing() {
   closeInactivityWarning()
   resetInactivityTimer()
 }
-function saveInactivitySettings() {
+function saveSystemSettings(payload) {
   const clean = {
-    enabled: !!inactivitySettings.value.enabled,
-    idleMinutes: Math.min(120, Math.max(1, Number(inactivitySettings.value.idleMinutes) || 5)),
-    warningSeconds: Math.min(120, Math.max(5, Number(inactivitySettings.value.warningSeconds) || 30))
+    enabled: !!payload.enabled,
+    idleMinutes: Math.min(120, Math.max(1, Number(payload.idleMinutes) || 5)),
+    warningSeconds: Math.min(120, Math.max(5, Number(payload.warningSeconds) || 30)),
+    qrDisplaySeconds: [30,40,60,90].includes(Number(payload.qrDisplaySeconds)) ? Number(payload.qrDisplaySeconds) : 40,
+    vehicleOccupancyMinutes: [30,60,90,120,180].includes(Number(payload.vehicleOccupancyMinutes)) ? Number(payload.vehicleOccupancyMinutes) : 60
   }
-  inactivitySettings.value = clean
-  try { localStorage.setItem('safc-inactivity-settings', JSON.stringify(clean)) } catch {}
+  inactivitySettings.value = {
+    enabled: clean.enabled,
+    idleMinutes: clean.idleMinutes,
+    warningSeconds: clean.warningSeconds
+  }
+  qrDisplaySeconds.value = clean.qrDisplaySeconds
+  vehicleOccupancyMinutes.value = clean.vehicleOccupancyMinutes
+  try {
+    localStorage.setItem('safc-system-settings', JSON.stringify(clean))
+    localStorage.setItem('safc-inactivity-settings', JSON.stringify(inactivitySettings.value))
+  } catch {}
   if (currentUser.value) resetInactivityTimer()
 }
 const activityEvents = ['pointerdown','keydown','touchstart','click']
 onMounted(() => {
   try {
-    const saved = JSON.parse(localStorage.getItem('safc-inactivity-settings') || 'null')
-    if (saved) inactivitySettings.value = { ...inactivitySettings.value, ...saved }
+    const savedSystem = JSON.parse(localStorage.getItem('safc-system-settings') || 'null')
+    if (savedSystem) {
+      inactivitySettings.value = {
+        enabled: savedSystem.enabled ?? inactivitySettings.value.enabled,
+        idleMinutes: savedSystem.idleMinutes ?? inactivitySettings.value.idleMinutes,
+        warningSeconds: savedSystem.warningSeconds ?? inactivitySettings.value.warningSeconds
+      }
+      qrDisplaySeconds.value = Number(savedSystem.qrDisplaySeconds) || 40
+      vehicleOccupancyMinutes.value = Number(savedSystem.vehicleOccupancyMinutes) || 60
+    } else {
+      const saved = JSON.parse(localStorage.getItem('safc-inactivity-settings') || 'null')
+      if (saved) inactivitySettings.value = { ...inactivitySettings.value, ...saved }
+    }
   } catch {}
   activityEvents.forEach(event => window.addEventListener(event, resetInactivityTimer, { passive: true }))
 })
@@ -276,10 +305,10 @@ function downloadCsv(filename, rows) {
       <LogsView v-else-if="activePage === 'logs'" :logs="logs" @export="exportLogs" />
       <EmployeesView v-else-if="activePage === 'employees'" :employees="employees" :suspend-employee-id="suspendEmployeeId" @add="addEmployee" @toggle-role="toggleEmployeeRole" @toggle-active="toggleEmployeeActive" @bind-card="updateEmployeeCard" @export="exportEmployees" @import="importEmployeeFile" @template="downloadTemplate" @clear-suspend-target="clearSuspendTarget" />
       <div v-else-if="activePage === 'settings' && settingsSubpage === 'qr'"><div class="subpage-back"><button class="btn btn-outline" @click="settingsSubpage = ''">← 返回系統設定</button></div><QRMappingView :stations="stations" @update-qr="updateStationQr" @back="settingsSubpage = ''" /></div>
-      <SettingsView v-else-if="activePage === 'settings' && !settingsSubpage" :inactivity-settings="inactivitySettings" @save-inactivity="saveInactivitySettings" @open-qr="settingsSubpage = 'qr'" @open-announcements="settingsSubpage = 'announcements'" />
+      <SettingsView v-else-if="activePage === 'settings' && !settingsSubpage" :system-settings="systemSettings" @save-settings="saveSystemSettings" @open-qr="settingsSubpage = 'qr'" @open-announcements="settingsSubpage = 'announcements'" />
     </main>
   </div>
-  <QrModal v-if="qrStation" :station="qrStation" :purpose="qrPurpose" @close="closeQr" />
+  <QrModal v-if="qrStation" :station="qrStation" :purpose="qrPurpose" :display-seconds="qrDisplaySeconds" @close="closeQr" />
   <div v-if="showInactivityWarning" class="inactivity-overlay" role="dialog" aria-modal="true" aria-labelledby="inactivity-title">
     <section class="inactivity-dialog"><div class="inactivity-symbol">⏱</div><h2 id="inactivity-title">即將自動登出</h2><p>系統偵測到一段時間沒有操作，請確認是否繼續使用。</p><div class="inactivity-countdown"><strong>{{ inactivityCountdown }}</strong><span>秒後自動登出</span></div><button class="btn btn-primary inactivity-continue" @click="continueUsing">繼續使用</button></section>
   </div>
