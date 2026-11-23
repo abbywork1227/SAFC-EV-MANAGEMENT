@@ -1,12 +1,13 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, watch, onMounted } from 'vue'
 const props = defineProps({ page: String, stations: Array, logs: Array, operator: { type: String, default: '管理者' } })
 const title = computed(() => ({announcements:'首頁公告管理', reports:'統計報表', equipment:'設備狀態管理與異常紀錄', points:'員工積點（暫定功能）'}[props.page] || '管理功能'))
-const announcements = ref([
+const defaultAnnouncements = [
  {id:1,title:'充電設備使用公告',file:'charging_notice.jpg',enabled:true,order:1},
  {id:2,title:'停車場安全提醒',file:'safety_reminder.png',enabled:true,order:2},
  {id:3,title:'設備維護通知',file:'maintenance.png',enabled:false,order:3}
-])
+]
+const announcements = ref([...defaultAnnouncements])
 const statusHistory = ref([])
 const originalStatuses = ref(Object.fromEntries(props.stations.map(s => [s.id, s.status])))
 const changeReasons = ref({})
@@ -45,6 +46,30 @@ const historicalUtilization = computed(() => {
 })
 const activeTab = ref('usage')
 const carouselSeconds = ref('3')
+const carouselSavedSeconds = ref('3')
+const carouselDirty = computed(() => carouselSeconds.value !== carouselSavedSeconds.value)
+onMounted(() => {
+ try {
+  const savedAnnouncements = JSON.parse(localStorage.getItem('safc-announcements') || 'null')
+  if (Array.isArray(savedAnnouncements)) announcements.value = savedAnnouncements
+  const savedCarousel = localStorage.getItem('safc-carousel-seconds')
+  if (['3','5','10'].includes(savedCarousel)) carouselSeconds.value = savedCarousel
+  carouselSavedSeconds.value = carouselSeconds.value
+ } catch {}
+})
+watch(announcements, value => {
+ try { localStorage.setItem('safc-announcements', JSON.stringify(value)) } catch {}
+}, { deep: true })
+function saveCarouselSettings(){
+ try { localStorage.setItem('safc-carousel-seconds', carouselSeconds.value) } catch {}
+ carouselSavedSeconds.value = carouselSeconds.value
+ alert('首頁輪播設定已儲存')
+}
+function deleteAnnouncement(item){
+ if (!window.confirm(`確定要刪除公告「${item.title}」嗎？刪除後將無法復原。`)) return
+ announcements.value = announcements.value.filter(x => x.id !== item.id)
+ announcements.value.forEach((x,k) => x.order = k + 1)
+}
 const equipmentKeyword = ref('')
 const statusDateFrom = ref('')
 const statusDateTo = ref('')
@@ -134,8 +159,41 @@ function statusText(v){return ({available:'可使用',charging:'使用中',maint
 const peakHour = computed(()=>{const counts={}; filteredLogs.value.forEach(l=>{const t=String(l.start||''); const h=Number(t.slice(0,2)); if(Number.isFinite(h)&&t.includes(':')) counts[h]=(counts[h]||0)+1}); const sorted=Object.entries(counts).sort((a,b)=>b[1]-a[1]); return sorted.length?Number(sorted[0][0]):null})
 const peakLabel = computed(()=>peakHour.value===null?'資料不足':`${String(peakHour.value).padStart(2,'0')}:00–${String((peakHour.value+1)%24).padStart(2,'0')}:00`)
 const offPeakLabel = computed(()=>peakHour.value===null?'資料不足':`非尖峰時段（其餘時段）`)
-function addAnnouncement(e){ const f=e.target.files?.[0]; if(f) selectedFile.value=f.name }
-function saveAnnouncement(){ if(!newTitle.value || !selectedFile.value) return alert('請填寫公告標題並選擇圖片'); announcements.value.push({id:Date.now(),title:newTitle.value,file:selectedFile.value,enabled:true,order:announcements.value.length+1});newTitle.value='';selectedFile.value='';alert('公告已加入示意清單') }
+async function addAnnouncement(e){
+ const input = e.target
+ const f = input.files?.[0]
+ if (!f) return
+ const allowedTypes = ['image/jpeg','image/png']
+ if (!allowedTypes.includes(f.type)) { alert('圖片格式不符，僅接受 JPG、PNG。'); input.value=''; return }
+ if (f.size > 3 * 1024 * 1024) { alert('圖片大小超過 3 MB，請壓縮後再匯入。'); input.value=''; return }
+ if (announcements.value.some(x => x.file.toLowerCase() === f.name.toLowerCase())) {
+  alert('已有相同檔名的公告圖片，請先確認是否重複，避免覆蓋。')
+  input.value=''
+  return
+ }
+ selectedFile.value = f.name
+ const objectUrl = URL.createObjectURL(f)
+ const image = new Image()
+ image.onload = () => {
+  const ratio = image.width / image.height
+  if (image.width !== 1920 || image.height !== 1080) {
+   alert(`圖片尺寸為 ${image.width} × ${image.height} px。建議使用 1920 × 1080 px（16:9），目前仍可匯入。`)
+  } else if (Math.abs(ratio - 16/9) > 0.01) {
+   alert('圖片比例建議使用 16:9，目前仍可匯入。')
+  }
+  URL.revokeObjectURL(objectUrl)
+ }
+ image.onerror = () => { URL.revokeObjectURL(objectUrl); selectedFile.value=''; alert('無法讀取圖片，請確認檔案是否損毀。') }
+ image.src = objectUrl
+}
+function saveAnnouncement(){
+ if(!newTitle.value.trim() || !selectedFile.value) return alert('請填寫公告標題並選擇圖片')
+ announcements.value.push({id:Date.now(),title:newTitle.value.trim(),file:selectedFile.value,enabled:true,order:announcements.value.length+1})
+ newTitle.value='';selectedFile.value=''
+ const input = document.querySelector('.announcement-file-input')
+ if (input) input.value = ''
+ alert('公告已加入清單')
+}
 function move(item,dir){const i=announcements.value.indexOf(item),j=i+dir;if(j<0||j>=announcements.value.length)return;[announcements.value[i],announcements.value[j]]=[announcements.value[j],announcements.value[i]];announcements.value.forEach((x,k)=>x.order=k+1)}
 function notice(message){ window.alert(message) }
 function exportStatusHistory(){ const rows=[['異動時間','設備','原狀態','新狀態','變更原因','操作人員'],...filteredStatusHistory.value.map(x=>[x.time,x.station,x.from,x.to,x.reason,x.operator])]; const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); const html='\ufeff<html><head><meta charset="UTF-8"></head><body><table>'+rows.map((r,i)=>'<tr>'+r.map(v=>`<${i===0?'th':'td'}>${esc(v)}</${i===0?'th':'td'}>`).join('')+'</tr>').join('')+'</table></body></html>'; const url=URL.createObjectURL(new Blob([html],{type:'application/vnd.ms-excel;charset=utf-8;'})); const a=document.createElement('a');a.href=url;a.download='設備狀態異動紀錄.xls';a.click();URL.revokeObjectURL(url) }
@@ -144,10 +202,15 @@ function exportStatusHistory(){ const rows=[['異動時間','設備','原狀態'
 <section>
  <template v-if="page==='announcements'">
   <!-- <div class="concept-banner"><strong>公告圖片管理</strong><p>請先將 JPG、JPEG 或 PNG 圖片存入 USB，再選取圖片匯入本機。匯入完成後可移除 USB；公告圖片由本機儲存及輪播。</p></div> -->
-  <div class="filter-panel"><div class="filter-field search-field"><label>公告標題</label><input v-model="newTitle" placeholder="輸入公告標題" /></div><div class="filter-field"><label>選擇公告圖片（USB）</label><input type="file" accept="image/png,image/jpeg" @change="addAnnouncement" /></div><span class="table-summary">{{selectedFile || '尚未選擇圖片'}}</span><button class="btn btn-primary" @click="saveAnnouncement">＋ 匯入公告</button></div>
-  <div class="filter-panel"><div><strong>首頁待機輪播</strong><p class="muted">員工尚未點擊畫面時自動播放啟用中的公告；點擊畫面後進入充電／管理選擇。</p></div><label class="setting-control">統一輪播時間 <select v-model="carouselSeconds"><option value="3">3 秒</option><option value="5">5 秒</option><option value="10">10 秒</option></select></label></div>
-  <div class="table-wrap"><table><thead><tr><th>順序</th><th>公告標題</th><th>圖片檔案</th><th>啟用狀態</th><th>排序</th></tr></thead><tbody><tr v-for="a in announcements" :key="a.id"><td>{{a.order}}</td><td><strong>{{a.title}}</strong></td><td>{{a.file}}</td><td><label class="switch-control"><input type="checkbox" v-model="a.enabled"><span class="switch-slider"></span></label> {{a.enabled?'啟用':'停用'}}</td><td><button class="btn btn-small btn-outline" @click="move(a,-1)">↑</button> <button class="btn btn-small btn-outline" @click="move(a,1)">↓</button></td></tr></tbody></table></div>
-  <div class="note-box">目前為前端展示操作；正式版需將圖片複製至本機儲存路徑，並保存公告資料及排序。</div>
+  <div class="filter-panel announcement-upload-panel"><div class="filter-field search-field"><label>公告標題</label><input v-model="newTitle" placeholder="輸入公告標題" /></div><div class="filter-field"><label>選擇公告圖片（USB）</label><input class="announcement-file-input" type="file" accept=".jpg,.jpeg,.png,image/png,image/jpeg" @change="addAnnouncement" /></div><span class="table-summary">{{selectedFile || '尚未選擇圖片'}}</span><button class="btn btn-primary" @click="saveAnnouncement">＋ 匯入公告</button></div>
+  <div class="announcement-spec-panel">
+    <strong>公告圖片匯入規範</strong>
+    <p>建議尺寸：1920 × 1080 px（16:9）　｜　支援格式：JPG、PNG　｜　單張大小上限：3 MB　｜　色彩模式：RGB</p>
+    <p>檔名建議使用英文、數字、底線或連字號，例如 charging_notice.jpg。尺寸不符會提醒，但仍可匯入。</p>
+  </div>
+  <div class="filter-panel announcement-carousel-panel"><div><strong>首頁待機輪播</strong><p class="muted">員工尚未點擊畫面時自動播放啟用中的公告；點擊畫面後進入充電／管理選擇。</p></div><label class="setting-control">統一輪播時間 <select v-model="carouselSeconds"><option value="3">3 秒</option><option value="5">5 秒</option><option value="10">10 秒</option></select></label><span v-if="carouselDirty" class="settings-dirty">設定尚未儲存</span><span v-else class="settings-saved">目前設定已儲存</span><button class="btn btn-primary" :disabled="!carouselDirty" @click="saveCarouselSettings">儲存輪播設定</button></div>
+  <div class="table-wrap"><table><thead><tr><th>順序</th><th>公告標題</th><th>圖片檔案</th><th>啟用狀態</th><th>排序</th><th>操作</th></tr></thead><tbody><tr v-for="a in announcements" :key="a.id"><td>{{a.order}}</td><td><strong>{{a.title}}</strong></td><td>{{a.file}}</td><td><label class="switch-control"><input type="checkbox" v-model="a.enabled"><span class="switch-slider"></span></label> {{a.enabled?'啟用':'停用'}}</td><td><button class="btn btn-small btn-outline" @click="move(a,-1)">↑</button> <button class="btn btn-small btn-outline" @click="move(a,1)">↓</button></td><td><button class="btn btn-small btn-outline announcement-delete" @click="deleteAnnouncement(a)" title="刪除公告">刪除</button></td></tr></tbody></table></div>
+  <div class="note-box">目前為前端展示操作；正式版需將圖片複製至本機儲存路徑，並保存公告圖片檔案及排序。</div>
  </template>
  <template v-else-if="page==='reports'">
   <div class="export-toolbar"><button class="btn btn-primary" @click="notice('報表匯出示意：正式版將輸出 Excel 至 USB')">↓ 匯出統計報表</button></div>

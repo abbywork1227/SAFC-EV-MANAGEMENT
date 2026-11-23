@@ -406,3 +406,36 @@ body{background:#f5f2f8;color:#35115f}
 .nav-list button:not(.active){background:transparent!important;color:#e4d8f5!important}
 .nav-list button:not(.active):hover{background:#3b1a65!important;color:#fff!important}
 .nav-list button.active{background:#5A278D!important;color:#fff!important;border-color:#7B54A6!important}
+
+/* V8.9.1: System parameter card alignment */
+.parameter-card-title-between{justify-content:space-between;gap:10px}
+.parameter-title-group{display:flex;align-items:center;gap:10px;min-width:0}
+.parameter-enable-header{margin:0;white-space:nowrap;font-size:12px}
+.parameter-enable-header input{width:18px;height:18px;accent-color:#4B1688}
+.parameter-card-tentative .parameter-field{margin-top:8px}
+/* V8.9.1: Announcement image guidance, carousel save and delete action */
+.announcement-spec-panel{margin:12px 0 16px;padding:14px 16px;background:#fff9df;border:1px solid #f3d66b;border-radius:10px;color:#6e5715}
+.announcement-spec-panel strong{display:block;margin-bottom:6px;color:#4B1688;font-size:14px}
+.announcement-spec-panel p{margin:4px 0;color:#786a43;font-size:13px;line-height:1.65}
+.announcement-carousel-panel{align-items:center;gap:14px}
+.announcement-carousel-panel .btn:disabled{opacity:.45;cursor:not-allowed}
+.announcement-delete{min-width:64px;color:#9b3030!important;border-color:#e5bcbc!important}
+.announcement-upload-panel input[type=file]{min-height:48px;padding:8px}
+.announcement-upload-panel .filter-field input{min-height:48px}
+.announcement-carousel-panel select{min-height:48px}
+.logs-table th:nth-child(n+3),.logs-table td:nth-child(n+3){text-align:center}
+.logs-table th:nth-child(1),.logs-table td:nth-child(1),
+.logs-table th:nth-child(2),.logs-table td:nth-child(2){text-align:left}
+.logs-table td,.logs-table th{vertical-align:middle}
+/* 17-inch touch display: comfortable hit areas without changing page structure */
+@media (pointer:coarse), (min-width:1000px){
+  .btn,.nav-list button,.pagination-controls button{min-height:48px}
+  .btn-small{min-width:44px;min-height:44px;padding:8px 12px}
+  input:not([type=checkbox]):not([type=radio]),select{min-height:44px}
+  .switch-control{min-width:48px;min-height:44px}
+  .table-wrap td{padding-top:15px;padding-bottom:15px}
+}
+@media (max-width:1100px){
+  .announcement-carousel-panel{align-items:flex-start;flex-wrap:wrap}
+  .announcement-spec-panel p{font-size:13px}
+}

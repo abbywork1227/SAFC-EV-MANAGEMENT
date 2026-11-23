@@ -61,7 +61,10 @@ function save() {
         </article>
 
         <article class="parameter-card">
-          <div class="parameter-card-title"><span class="parameter-icon">◷</span><h3>閒置提醒時間</h3></div>
+          <div class="parameter-card-title parameter-card-title-between">
+            <span class="parameter-title-group"><span class="parameter-icon">◷</span><h3>閒置提醒時間</h3></span>
+            <label class="parameter-enable parameter-enable-header"><input v-model="draft.enabled" type="checkbox"> 啟用</label>
+          </div>
           <p>使用者閒置達到設定時間後，系統顯示倒數提醒。</p>
           <label class="parameter-field">提醒時間
             <select v-model.number="draft.idleMinutes" :disabled="!draft.enabled">
@@ -74,7 +77,6 @@ function save() {
               <option :value="30">30 分鐘</option>
             </select>
           </label>
-          <label class="parameter-enable"><input v-model="draft.enabled" type="checkbox"> 啟用閒置自動登出</label>
         </article>
 
         <article class="parameter-card">
@@ -105,7 +107,6 @@ function save() {
               <option :value="180">180 分鐘</option>
             </select>
           </label>
-          <span class="parameter-footnote">目前僅保存規劃參數，不啟用實際占用判斷。</span>
         </article>
       </div>
 

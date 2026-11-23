@@ -233,8 +233,8 @@ function importEmployees(rows) {
 }
 
 function exportLogs(rows) {
-  const header = ['日期','員工編號','員工姓名','部門','設備編號','QR Code 顯示時間','電流開始時間','電流結束時間','使用時間','狀態','用電量(kWh)']
-  const data = rows.map(l => [l.date,l.emp,l.name,l.dept,l.station,l.qrTime,l.start,l.end,l.duration,l.status,l.kwh])
+  const header = ['日期','員工編號','員工姓名','部門','設備編號','QR Code 顯示時間','電流開始時間','電流結束時間','使用時間','狀態']
+  const data = rows.map(l => [l.date,l.emp,l.name,l.dept,l.station,l.qrTime,l.start,l.end,l.duration,l.status])
   downloadCsv('充電使用紀錄.csv', [header, ...data])
 }
 function exportEmployees() {
