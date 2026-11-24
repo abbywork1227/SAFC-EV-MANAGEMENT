@@ -273,7 +273,7 @@ function downloadCsv(filename, rows) {
     </header>
     <div class="helper-banner">僅可選擇「可使用」的充電位置。選擇設備後，系統會顯示對應 QR Code。</div>
     <div class="station-grid employee-grid">
-      <article v-for="station in stations" :key="station.id" class="station-card selectable-station" :class="{ disabled: station.status !== 'available' }" :role="station.status === 'available' ? 'button' : undefined" :tabindex="station.status === 'available' ? 0 : undefined" @click="station.status === 'available' && openQr(station, 'employee')" @keydown.enter.prevent="station.status === 'available' && openQr(station, 'employee')" @keydown.space.prevent="station.status === 'available' && openQr(station, 'employee')">
+      <article v-for="station in stations" :key="station.id" class="station-card selectable-station" :class="[`station-state-${station.status}`, { disabled: station.status !== 'available' }]" :role="station.status === 'available' ? 'button' : undefined" :tabindex="station.status === 'available' ? 0 : undefined" @click="station.status === 'available' && openQr(station, 'employee')" @keydown.enter.prevent="station.status === 'available' && openQr(station, 'employee')" @keydown.space.prevent="station.status === 'available' && openQr(station, 'employee')">
         <div class="station-top"><strong>{{ station.id }}</strong><span class="status" :class="station.status">{{ statusLabels[station.status] }}</span></div>
         
         <button class="btn" :class="station.status === 'available' ? 'btn-primary' : 'btn-disabled'" :disabled="station.status !== 'available'" @click.stop="openQr(station, 'employee')">

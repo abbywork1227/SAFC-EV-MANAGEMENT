@@ -1,5 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
+import { downloadTableWorkbook } from '../utils/reportWorkbook'
+import { downloadCardImportTemplate } from '../utils/cardImportTemplate'
 const props = defineProps({ employees: { type: Array, required: true }, suspendEmployeeId: { type: String, default: '' } })
 const emit = defineEmits(['add','toggle-role','toggle-active','bind-card','export','import','clear-suspend-target'])
 const search = ref('')
@@ -150,50 +152,20 @@ function save(){
   form.value={id:'',name:'',dept:'',role:'一般員工'};showAdd.value=false
 }
 
-function xmlEscape(value){return String(value ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&apos;')}
-function excelColumn(index){let n=index+1,out='';while(n){const r=(n-1)%26;out=String.fromCharCode(65+r)+out;n=Math.floor((n-1)/26)}return out}
-function makeCrcTable(){const table=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=(c&1)?(0xedb88320^(c>>>1)):(c>>>1);table[n]=c>>>0}return table}
-const crcTable=makeCrcTable()
-function crc32(bytes){let c=0xffffffff;for(const b of bytes)c=crcTable[(c^b)&255]^(c>>>8);return (c^0xffffffff)>>>0}
-function zipStore(files){
-  const encoder=new TextEncoder(), localParts=[], centralParts=[];let offset=0
-  for(const [name,content] of Object.entries(files)){
-    const nameBytes=encoder.encode(name),data=encoder.encode(content),crc=crc32(data)
-    const local=new Uint8Array(30+nameBytes.length+data.length),lv=new DataView(local.buffer)
-    lv.setUint32(0,0x04034b50,true);lv.setUint16(4,20,true);lv.setUint16(6,0x0800,true);lv.setUint16(8,0,true);lv.setUint32(14,crc,true);lv.setUint32(18,data.length,true);lv.setUint32(22,data.length,true);lv.setUint16(26,nameBytes.length,true);local.set(nameBytes,30);local.set(data,30+nameBytes.length);localParts.push(local)
-    const central=new Uint8Array(46+nameBytes.length),cv=new DataView(central.buffer)
-    cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);cv.setUint16(8,0x0800,true);cv.setUint16(10,0,true);cv.setUint32(16,crc,true);cv.setUint32(20,data.length,true);cv.setUint32(24,data.length,true);cv.setUint16(28,nameBytes.length,true);cv.setUint32(42,offset,true);central.set(nameBytes,46);centralParts.push(central);offset+=local.length
-  }
-  const centralSize=centralParts.reduce((n,p)=>n+p.length,0),end=new Uint8Array(22),ev=new DataView(end.buffer)
-  ev.setUint32(0,0x06054b50,true);ev.setUint16(8,centralParts.length,true);ev.setUint16(10,centralParts.length,true);ev.setUint32(12,centralSize,true);ev.setUint32(16,offset,true)
-  return new Blob([...localParts,...centralParts,end],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})
-}
-function createXlsxBlob(rows,sheetName){
-  const sheetRows=rows.map((row,r)=>`<row r="${r+1}">${row.map((value,c)=>{const ref=`${excelColumn(c)}${r+1}`;return `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${xmlEscape(value)}</t></is></c>`}).join('')}</row>`).join('')
-  const files={
-    '[Content_Types].xml':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>',
-    '_rels/.rels':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
-    'xl/workbook.xml':`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${xmlEscape(sheetName)}" sheetId="1" r:id="rId1"/></sheets></workbook>`,
-    'xl/_rels/workbook.xml.rels':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
-    'xl/worksheets/sheet1.xml':`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${sheetRows}</sheetData><autoFilter ref="A1:${excelColumn(Math.max(0,(rows[0]||[]).length-1))}${Math.max(1,rows.length)}"/></worksheet>`
-  }
-  return zipStore(files)
-}
-function downloadXlsx(filename,rows,sheetName){const url=URL.createObjectURL(createXlsxBlob(rows,sheetName));const a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 function exportBindingHistory(){
   const rows=[['異動時間','卡片 UID','原綁定員工','新綁定員工','異動原因','操作人員'],...bindingHistory.value.map(x=>[x.time,x.uid,x.from,x.to,x.reason,x.operator])]
-  downloadXlsx('卡片綁定異動紀錄.xlsx',rows,'綁定異動紀錄')
+  downloadTableWorkbook(rows,'卡片綁定異動紀錄.xlsx','綁定異動紀錄')
 }
 function exportCards(){
   const rows=[['員工編號','員工姓名','部門','RFID UID','管理者權限','卡片狀態','停用開始日','停用結束日','本次異動說明'],...allCards.value.map(c=>[c.employeeRef?.id||'',c.employeeRef?.name||'',c.employeeRef?.dept||'',c.uid,c.employeeRef?.role==='管理者'?'Y':'N',c.status,c.employeeRef?.suspendStart||'',c.employeeRef?.suspendEnd||'', ''])]
-  downloadXlsx('員工卡片清單.xlsx',rows,'員工卡片清單')
+  downloadTableWorkbook(rows,'員工卡片清單.xlsx','員工卡片清單')
 }
 </script>
 <template>
 <section class="employees-view">
  <div class="employee-tools">
   <div class="employee-tool-block"><div class="employee-tool-group-title">匯出資料</div><div class="employee-tool-group"><button class="btn btn-primary" @click="exportCards">↓ 匯出目前清單</button><button class="btn btn-primary" @click="exportBindingHistory">↓ 匯出異動紀錄</button></div></div>
-  <div class="employee-tool-block"><div class="employee-tool-group-title">匯入資料</div><div class="employee-tool-group"><a class="btn btn-primary" href="/員工卡片匯入範本.xlsx" download>↓ 下載匯入範本</a><label class="btn btn-primary import-file-button">↑ 匯入最新清單<input type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" @change="readImportFile" hidden /></label></div></div>
+  <div class="employee-tool-block"><div class="employee-tool-group-title">匯入資料</div><div class="employee-tool-group"><button class="btn btn-primary" type="button" @click="downloadCardImportTemplate">↓ 下載匯入範本</button><label class="btn btn-primary import-file-button">↑ 匯入最新清單<input type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" @change="readImportFile" hidden /></label></div></div>
  </div>
 
  <div class="stats-cards">

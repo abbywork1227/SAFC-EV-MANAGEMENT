@@ -59,9 +59,45 @@ export const initialLogs = [
   { id: 30, date: '2026-11-03', emp: 'E008', name: '李佳蓉', dept: '採購部', station: 'F01-2', qrTime: '14:45:15', start: '14:53:03', end: '16:04:20', duration: '1 小時 11 分', status: '已完成', kwh: '待硬體確認' }
 ]
 
+
+// 2026 年 11 月展示用 Mock Data：固定且可重現，不使用隨機值。
+// 每日安排不同筆數，涵蓋早、中、晚時段及全部 10 台設備，方便展示年度、月份、每日與單日明細。
+const demoEmployees = [
+  ['E002','陳小華','業務部'], ['E003','林大偉','工程部'], ['E004','張雅婷','財務部'],
+  ['E005','黃志偉','資訊部'], ['E008','李佳蓉','採購部'], ['E009','蔡承翰','總務部'],
+  ['E010','許庭瑜','品保部'], ['E011','郭柏廷','研發部'], ['E006','吳佩珊','人資部']
+]
+const demoStations = ['A01','A02','A03','A04','A05','A06','A07','A08','F01-1','F01-2']
+const demoStartTimes = ['07:18:00','08:05:00','08:42:00','09:26:00','10:15:00','11:08:00','12:22:00','13:16:00','14:05:00','15:12:00','16:28:00','17:35:00','18:12:00','19:06:00']
+const demoNovemberLogs = Array.from({ length: 30 }, (_, dayIndex) => {
+  const day = dayIndex + 1
+  const count = 5 + (day % 4) // 每日 5～8 筆，讓每日統計有高低變化
+  return Array.from({ length: count }, (_, rowIndex) => {
+    const employee = demoEmployees[(dayIndex * 2 + rowIndex) % demoEmployees.length]
+    const station = demoStations[(dayIndex + rowIndex * 3) % demoStations.length]
+    const start = demoStartTimes[(dayIndex * 2 + rowIndex * 3) % demoStartTimes.length]
+    const durationMinutes = 42 + ((dayIndex * 7 + rowIndex * 13) % 65)
+    const [hour, minute] = start.split(':').map(Number)
+    const endTotal = hour * 60 + minute + durationMinutes
+    const end = `${String(Math.floor(endTotal / 60) % 24).padStart(2,'0')}:${String(endTotal % 60).padStart(2,'0')}:00`
+    const duration = durationMinutes >= 60
+      ? `${Math.floor(durationMinutes / 60)} 小時 ${durationMinutes % 60} 分`
+      : `${durationMinutes} 分鐘`
+    return {
+      id: 31 + dayIndex * 8 + rowIndex,
+      date: `2026-11-${String(day).padStart(2,'0')}`,
+      emp: employee[0], name: employee[1], dept: employee[2], station,
+      qrTime: start, start, end, duration, status: '已完成', kwh: '待硬體確認'
+    }
+  })
+}).flat()
+
+initialLogs.push(...demoNovemberLogs)
+
 export const statusLabels = {
   available: '可使用',
   charging: '使用中',
   fault: '故障',
-  offline: '離線'
+  offline: '離線',
+  maintenance: '維修'
 }

@@ -439,3 +439,130 @@ body{background:#f5f2f8;color:#35115f}
   .announcement-carousel-panel{align-items:flex-start;flex-wrap:wrap}
   .announcement-spec-panel p{font-size:13px}
 }
+
+
+/* V8.9.2: five clearly differentiated equipment status card colors */
+.station-card.station-state-available{background:#effaf5;border:2px solid #32a879}
+.station-card.station-state-charging{background:#fff8e6;border:2px solid #e4b23d}
+.station-card.station-state-fault{background:#fff0f0;border:2px solid #dc6262}
+.station-card.station-state-offline{background:#f1f3f6;border:2px solid #9aa5b3}
+.station-card.station-state-maintenance{background:#fff4e9;border:2px solid #e59a4a}
+.station-card.station-state-available .status{background:#d5f2e5;color:#08734f}
+.station-card.station-state-charging .status{background:#ffedbd;color:#8a5b00}
+.station-card.station-state-fault .status{background:#ffdada;color:#a52525}
+.station-card.station-state-offline .status{background:#dfe4ea;color:#536171}
+.station-card.station-state-maintenance .status{background:#ffe2c5;color:#9b510d}
+.management-station-card .station-top .status,.employee-grid .station-top .status{font-size:14px;padding:8px 13px;font-weight:800}
+.station-card.station-state-available,.station-card.station-state-charging,.station-card.station-state-fault,.station-card.station-state-offline,.station-card.station-state-maintenance{transition:background .15s,border-color .15s}
+.daily-bar-chart{height:260px;display:flex;align-items:stretch;gap:5px;overflow-x:auto;padding:18px 8px 28px;border-bottom:1px solid #e5eaf1}
+.daily-bar-item{flex:1 0 34px;min-width:34px;height:100%;position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;border:0;background:transparent;padding:0 2px;color:#4b1688}
+.daily-bar-item i{display:block;width:min(75%,28px);min-height:3px;background:linear-gradient(180deg,#25b7c5,#4b1688);border-radius:5px 5px 0 0}
+.daily-bar-item small{position:absolute;bottom:-23px;font-size:10px;color:#7b6b8e;white-space:nowrap}
+.daily-bar-value{font-size:10px;color:#69528a;margin-bottom:3px}
+.daily-bar-item:hover i{filter:brightness(1.15)}
+.report-level-heading{display:flex;align-items:center;gap:16px;margin:16px 0;color:#4b1688}
+.announcement-actions{display:flex;gap:6px;align-items:center}
+.announcement-edit-modal{width:min(620px,100%);background:#fff;border-radius:16px;padding:22px;box-shadow:0 20px 60px #10243c44}
+.announcement-edit-modal .modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.announcement-edit-modal .modal-header h3{margin:0;color:#4b1688}
+.announcement-edit-modal .form-grid{grid-template-columns:1fr}
+.announcement-edit-modal input[type=file]{min-height:46px;padding:8px;border:1px solid #dce3ec;border-radius:8px}
+.announcement-edit-modal .modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:20px}
+@media(max-width:760px){.daily-bar-chart{gap:3px}.report-level-heading{align-items:flex-start;flex-direction:column}.announcement-actions{flex-wrap:wrap}}
+
+.maintenance-dot{background:#e59a4a}
+
+.announcement-edit-modal.modal-card{display:block;max-height:90vh;overflow:auto}
+.announcement-edit-modal .icon-button{border:0;background:transparent;color:#718096;font-size:22px;padding:4px 8px}
+
+
+/* V8.9.3: equipment status uses white cards, colored outlines and clearer labels */
+.station-card.station-state-available,
+.station-card.station-state-charging,
+.station-card.station-state-fault,
+.station-card.station-state-offline,
+.station-card.station-state-maintenance{background:#fff!important;border:2px solid!important}
+.station-card.station-state-available{border-color:#23966D!important}
+.station-card.station-state-charging{border-color:#D59A16!important}
+.station-card.station-state-fault{border-color:#D94B4B!important}
+.station-card.station-state-offline{border-color:#8993A1!important}
+.station-card.station-state-maintenance{border-color:#E58A32!important}
+.station-card.station-state-available .status{background:#E5F5EF!important;color:#147B58!important}
+.station-card.station-state-charging .status{background:#FFF3D1!important;color:#93630A!important}
+.station-card.station-state-fault .status{background:#FDEAEA!important;color:#B73535!important}
+.station-card.station-state-offline .status{background:#EEF0F3!important;color:#667085!important}
+.station-card.station-state-maintenance .status{background:#FFF0E1!important;color:#A65B17!important}
+.management-station-card .station-top .status,.employee-grid .station-top .status{font-size:15px!important;padding:9px 14px!important;font-weight:800!important}
+.daily-chart-wrap,.device-chart-with-axis{display:flex;align-items:stretch;gap:10px;min-width:0}
+.chart-y-axis{width:34px;flex:0 0 34px;display:flex;flex-direction:column;justify-content:space-between;padding:12px 0 28px;text-align:right;color:#7B6B8E;font-size:10px}
+.daily-bar-chart{flex:1;min-width:0}
+.daily-bar-item i{background:#4B1688!important}
+.bar-chart span{background:#20B7C5!important}
+.bar-chart>div{position:relative}
+.bar-chart>div b{position:absolute;top:-17px;font-size:10px;font-weight:500;color:#4B1688}
+.device-chart-with-axis .chart-y-axis{padding:0}
+.device-chart-rows{flex:1;min-width:0}
+.device-chart-rows i{background:#4B1688!important}
+.report-panel{border-radius:12px!important;border:1px solid #e5eaf1!important;margin-bottom:14px}
+.report-panel h3{color:#4B1688}
+.report-panel p{color:#7b6b8e}
+.announcement-spec-panel{margin:16px 0 0!important}
+
+
+/* V8.9.4：修正統計圖表在 24 欄及設備列的寬度配置 */
+.hourly-chart-wrap .bar-chart{
+  flex:1 1 0;
+  width:0;
+  min-width:0;
+  display:grid;
+  grid-template-columns:repeat(24,minmax(0,1fr));
+  gap:clamp(2px,.45vw,8px);
+  box-sizing:border-box;
+  overflow:visible;
+}
+.hourly-chart-wrap .bar-chart>div{
+  min-width:0;
+  width:100%;
+  height:100%;
+  display:flex;
+  flex-direction:column;
+  justify-content:flex-end;
+  align-items:center;
+}
+.hourly-chart-wrap .bar-chart>div span{
+  display:block;
+  flex:0 0 auto;
+  width:min(72%,26px);
+  min-height:3px;
+  background:#4B1688!important;
+  border-radius:5px 5px 0 0;
+}
+.hourly-chart-wrap .bar-chart>div b{
+  position:static;
+  display:block;
+  height:16px;
+  line-height:16px;
+  white-space:nowrap;
+  font-size:10px;
+  color:#4B1688;
+}
+.hourly-chart-wrap .bar-chart>div small{
+  position:absolute;
+  bottom:-23px;
+  left:50%;
+  transform:translateX(-50%);
+  white-space:nowrap;
+  font-size:10px;
+  color:#7B6B8E;
+}
+.device-chart-rows{display:grid;grid-template-columns:minmax(0,1fr);gap:13px;width:100%;padding:8px 0}
+.device-chart-rows>div{display:grid;grid-template-columns:64px minmax(0,1fr) 58px;gap:12px;align-items:center;width:100%;min-height:20px}
+.device-chart-rows>div label{color:#4B1688;font-size:13px;white-space:nowrap}
+.device-chart-rows>div>span{display:block;height:12px;background:#edf0f5;border-radius:20px;overflow:hidden;min-width:0}
+.device-chart-rows>div>span i{display:block;height:100%;background:#4B1688!important;border-radius:20px}
+.device-chart-rows>div>b{font-size:13px;text-align:right;color:#4B1688;white-space:nowrap}
+@media(max-width:760px){
+ .hourly-chart-wrap .bar-chart{gap:1px;padding-left:0;padding-right:0}
+ .hourly-chart-wrap .bar-chart>div small{font-size:8px}
+ .device-chart-rows>div{grid-template-columns:52px minmax(0,1fr) 48px;gap:7px}
+}

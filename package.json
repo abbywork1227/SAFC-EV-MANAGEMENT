@@ -1,6 +1,6 @@
 {
   "name": "sefus-charging-console",
-  "version": "8.6.9",
+  "version": "8.10.5",
   "private": true,
   "type": "module",
   "scripts": {
