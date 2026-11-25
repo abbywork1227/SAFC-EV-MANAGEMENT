@@ -13,8 +13,12 @@ const editingAnnouncement = ref(null)
 const announcementDraft = ref({ title:'', file:'', fileObjectUrl:'' })
 const announcementFileInput = ref(null)
 const statusHistory = ref([])
-const originalStatuses = ref(Object.fromEntries(props.stations.map(s => [s.id, s.status])))
+const systemStatuses = Object.fromEntries(props.stations.map(s => [s.id, s.status]))
+const manualStatuses = ref(Object.fromEntries(props.stations.filter(s => ['maintenance','fault'].includes(s.status)).map(s => [s.id, s.status])))
+const draftManualStatuses = ref(Object.fromEntries(props.stations.map(s => [s.id, ['maintenance','fault'].includes(s.status) ? s.status : ''])))
 const changeReasons = ref({})
+const releaseReasons = ref({})
+const releasingStations = ref({})
 const newTitle = ref('')
 const selectedFile = ref('')
 const todayLocal = new Date()
@@ -310,7 +314,34 @@ function savePointDeduction(){
  pointHistory.value.unshift({time:new Date().toLocaleString('zh-TW',{hour12:false}),id:row.id,name:row.name,amount:row.points-before,reason:pointReason.value,operator:props.operator})
  pointModal.value=null
 }
-function saveStatuses(){ const changed=props.stations.filter(s=>s.status!==originalStatuses.value[s.id]); if(changed.some(s=>!String(changeReasons.value[s.id]||'').trim())) return alert('請為每一筆設備狀態變更填寫原因。'); const now=new Date().toLocaleString('zh-TW',{hour12:false}); changed.forEach(s=>{statusHistory.value.unshift({id:Date.now()+Math.random(),station:s.id,from:statusText(originalStatuses.value[s.id]),to:statusText(s.status),reason:changeReasons.value[s.id],operator:props.operator,time:now});originalStatuses.value[s.id]=s.status;changeReasons.value[s.id]=''}); alert(changed.length ? '設備狀態及異動紀錄已儲存（前端示意）' : '設備狀態沒有變更。') }
+function saveManualStatus(station){
+ if(manualStatuses.value[station.id]) return alert('請先解除目前人工狀態，才能重新設定。')
+ if(!['available','offline'].includes(station.status)) return alert('目前設備狀態不可進行人工設定。')
+ const next=draftManualStatuses.value[station.id]
+ const reason=String(changeReasons.value[station.id]||'').trim()
+ if(!['maintenance','fault'].includes(next)) return
+ if(!reason) return alert('請填寫狀態設定原因。')
+ const previous=station.status
+ station.status=next
+ manualStatuses.value[station.id]=next
+ statusHistory.value.unshift({id:Date.now()+Math.random(),station:station.id,from:statusText(previous),to:statusText(next),reason,operator:props.operator,time:new Date().toLocaleString('zh-TW',{hour12:false})})
+ changeReasons.value[station.id]=''
+ alert('設備狀態已儲存。')
+}
+function beginRelease(station){ if(!manualStatuses.value[station.id]) return; releasingStations.value[station.id]=true; releaseReasons.value[station.id]='' }
+function cancelRelease(station){ releasingStations.value[station.id]=false; releaseReasons.value[station.id]='' }
+function confirmRelease(station){
+ const reason=String(releaseReasons.value[station.id]||'').trim()
+ if(!reason) return alert('請填寫解除原因。')
+ const previous=station.status, manualStatus=manualStatuses.value[station.id], restored=systemStatuses[station.id] || 'available'
+ const releaseLabel=manualStatus==='fault'?'解除故障（恢復系統判定）':'解除維修（恢復系統判定）'
+ station.status=restored
+ delete manualStatuses.value[station.id]
+ draftManualStatuses.value[station.id]=''
+ statusHistory.value.unshift({id:Date.now()+Math.random(),station:station.id,from:statusText(previous),to:releaseLabel,reason,operator:props.operator,time:new Date().toLocaleString('zh-TW',{hour12:false})})
+ releasingStations.value[station.id]=false; releaseReasons.value[station.id]=''
+ alert('人工狀態已解除，設備恢復系統狀態判斷。')
+}
 function statusText(v){return ({available:'可使用',charging:'使用中',maintenance:'維修',fault:'故障',offline:'離線'})[v]||v}
 const peakHour = computed(()=>{const counts={}; filteredLogs.value.forEach(l=>{const t=String(l.start||''); const h=Number(t.slice(0,2)); if(Number.isFinite(h)&&t.includes(':')) counts[h]=(counts[h]||0)+1}); const sorted=Object.entries(counts).sort((a,b)=>b[1]-a[1]); return sorted.length?Number(sorted[0][0]):null})
 const peakLabel = computed(()=>peakHour.value===null?'資料不足':`${String(peakHour.value).padStart(2,'0')}:00–${String((peakHour.value+1)%24).padStart(2,'0')}:00`)
@@ -347,10 +378,11 @@ function exportStatusHistory(){ const rows=[['異動時間','設備','原狀態'
  <template v-else-if="page==='equipment'">
    <div class="export-toolbar"><button class="btn btn-primary" @click="exportStatusHistory">↓ 匯出設備異動紀錄</button></div>
    
-  <div class="stats-cards status-five">
+  <div class="stats-cards status-six">
    <article><small>可使用</small><strong>{{stations.filter(s=>s.status==='available').length}}</strong><span>個設備</span></article>
    <article><small>使用中</small><strong>{{stations.filter(s=>s.status==='charging').length}}</strong><span>個設備</span></article>
    <article><small>故障／維修</small><strong>{{stations.filter(s=>['fault','maintenance'].includes(s.status)).length}}</strong><span>個設備</span></article>
+   <article><small>離線</small><strong>{{stations.filter(s=>s.status==='offline').length}}</strong><span>個設備</span></article>
    <article class="tentative-card"><small>充電完成（暫定功能）</small><strong>示意</strong><span>電流停止達設定時間</span></article>
    <article class="tentative-card"><small>逾時占用（暫定功能）</small><strong>待確認</strong><span>需確認車輛仍在車位</span></article>
   </div>
@@ -367,8 +399,29 @@ function exportStatusHistory(){ const rows=[['異動時間','設備','原狀態'
   </div>
   <div class="management-combined-section">
     <section v-if="equipmentTab==='list'" class="management-list-block">
-   <div class="section-heading equipment-status-heading"><div><h3>設備清單</h3><p>顯示 {{filteredStations.length}} 台設備</p></div><button class="btn btn-primary" @click="saveStatuses">儲存設備狀態</button></div>
-   <div class="station-grid"> <article v-for="s in pagedStations" :key="s.id" class="station-card management-station-card" :class="`station-state-${s.status}`"><div class="station-top"><strong>{{s.id}}</strong><span class="status" :class="s.status==='maintenance'?'neutral':s.status">{{s.status==='available'?'可使用':s.status==='charging'?'使用中':s.status==='maintenance'?'維修':s.status==='fault'?'故障':'離線'}}</span></div><div class="filter-field"><label>管理者狀態設定</label><select v-model="s.status"><option value="available">可使用</option><option value="maintenance">維修</option><option value="fault">故障</option></select></div><div v-if="s.status==='charging'" class="current-user">目前使用者：<strong>{{activeUsers[s.id] || '員工示意資料'}}</strong></div><div v-if="s.status!==originalStatuses[s.id]" class="filter-field"><label>狀態變更原因（必填）</label><input v-model="changeReasons[s.id]" placeholder="例如：設備異常，暫停開放檢修" /></div></article></div>
+   <div class="section-heading equipment-status-heading"><div><h3>設備清單</h3><p>顯示 {{filteredStations.length}} 台設備</p></div></div>
+   <div class="station-grid">
+    <article v-for="s in pagedStations" :key="s.id" class="station-card management-station-card" :class="`station-state-${s.status}`">
+     <div class="station-top"><strong>{{s.id}}</strong><span class="status" :class="s.status==='maintenance'?'neutral':s.status">{{statusText(s.status)}}</span></div>
+     <div v-if="s.status==='charging'" class="manual-status-message">設備使用中，請先停止操作。</div>
+     <template v-else-if="manualStatuses[s.id]">
+      <div class="manual-status-heading"><strong>管理者人工設定</strong><span>目前：{{statusText(manualStatuses[s.id])}}</span></div>
+      <div class="manual-status-message">此設備已設定{{statusText(manualStatuses[s.id])}}，如需變更請先解除。</div>
+      <div v-if="releasingStations[s.id]" class="manual-reason-field"><label>解除原因（必填）</label><input v-model="releaseReasons[s.id]" placeholder="請輸入解除原因" /><div class="manual-release-actions"><button class="btn btn-light" @click="cancelRelease(s)">取消</button><button class="btn btn-primary" @click="confirmRelease(s)">確認解除</button></div></div>
+      <button v-else class="btn btn-outline manual-release-btn" @click="beginRelease(s)">解除</button>
+     </template>
+     <template v-else-if="s.status==='available' || s.status==='offline'">
+      <div class="manual-status-heading"><strong>管理者人工設定</strong><span>目前：系統判斷</span></div>
+      <label class="manual-status-label">人工狀態</label>
+      <div class="manual-status-controls">
+       <select v-model="draftManualStatuses[s.id]"><option value="" disabled>請選擇狀態</option><option value="maintenance">維修</option><option value="fault">故障</option></select>
+       <button class="btn btn-primary manual-save-btn" :disabled="!draftManualStatuses[s.id] || !String(changeReasons[s.id]||'').trim()" @click="saveManualStatus(s)">儲存</button>
+      </div>
+      <div v-if="draftManualStatuses[s.id]" class="manual-reason-field"><label>設定原因（必填）</label><input v-model="changeReasons[s.id]" placeholder="請輸入設定原因" /></div>
+     </template>
+     <div v-else class="manual-status-message">此設備目前無法進行人工設定。</div>
+    </article>
+   </div>
    <div class="pagination-row"><span>共 {{filteredStations.length}} 台設備｜每頁 10 筆</span><div class="pagination-controls"><button class="btn btn-small btn-outline" :disabled="stationPage<=1" @click="changeStationPage(stationPage-1)">上一頁</button><span>第 {{stationPage}} / {{stationPageCount}} 頁</span><button class="btn btn-small btn-outline" :disabled="stationPage>=stationPageCount" @click="changeStationPage(stationPage+1)">下一頁</button></div></div>
   
     </section>
@@ -379,7 +432,7 @@ function exportStatusHistory(){ const rows=[['異動時間','設備','原狀態'
    <div class="pagination-row"><span>共 {{filteredStatusHistory.length}} 筆紀錄｜每頁 10 筆</span><div class="pagination-controls"><button class="btn btn-small btn-outline" :disabled="statusHistoryPage<=1" @click="changeStatusHistoryPage(statusHistoryPage-1)">上一頁</button><span>第 {{statusHistoryPage}} / {{statusHistoryPageCount}} 頁</span><button class="btn btn-small btn-outline" :disabled="statusHistoryPage>=statusHistoryPageCount" @click="changeStatusHistoryPage(statusHistoryPage+1)">下一頁</button></div></div>
     </section>
   </div>
-  <div class="note-box">設備總覽與狀態管理已整合於同一頁。電流訊號可判斷充電開始及停止，但充電停止不代表車輛已離開；維修及故障均由管理者手動設定，儲存時填寫原因並留下異動紀錄。</div>
+  <div class="note-box">使用中設備須先停止操作，待系統判定可使用後，管理者才能設定維修或故障。離線設備亦可設定；設定與解除皆須填寫原因並留下異動紀錄。</div>
  </template>
  <template v-else-if="page==='points'">
   <div class="export-toolbar"><button class="btn btn-primary" @click="exportPointHistory">↓ 匯出扣點紀錄 Excel</button></div>

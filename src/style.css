@@ -566,3 +566,26 @@ body{background:#f5f2f8;color:#35115f}
  .hourly-chart-wrap .bar-chart>div small{font-size:8px}
  .device-chart-rows>div{grid-template-columns:52px minmax(0,1fr) 48px;gap:7px}
 }
+
+/* V8.10.7: clearer manual equipment status controls */
+.stats-cards.status-six{grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;width:100%}
+.stats-cards.status-six article{padding:18px;min-width:0;min-height:150px}
+.management-station-card{gap:12px}
+.manual-status-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:3px;color:#24364b;font-size:12px}
+.manual-status-heading strong{font-weight:800}
+.manual-status-heading span{color:#718096;font-weight:400}
+.manual-status-label{display:block;margin:0 0 -5px;color:#4b1688;font-size:13px}
+.manual-status-controls{display:flex;align-items:center;gap:8px}
+.manual-status-controls select{flex:1;min-width:0;width:100%;padding:10px 12px;border:1px solid #d9e1ec;border-radius:9px;background:#fff;color:#24364b;font:inherit}
+.manual-status-controls .btn{margin:0;min-height:42px;align-self:stretch;white-space:nowrap}
+.manual-save-btn{min-width:72px}
+.manual-release-btn{min-width:64px}
+.manual-reason-field{display:grid;gap:6px;margin-top:2px}
+.manual-reason-field label{color:#718096;font-size:12px}
+.manual-reason-field input{width:100%;min-width:0;padding:10px 12px;border:1px solid #d9e1ec;border-radius:9px;background:#fff;color:#24364b;font:inherit}
+.manual-release-actions{display:flex;justify-content:flex-end;gap:8px}
+.manual-release-actions .btn{margin:0}
+.manual-status-message{padding:8px 0;color:#718096;font-size:13px;line-height:1.5}
+@media(max-width:1450px){.stats-cards.status-six{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){.stats-cards.status-six{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.stats-cards.status-six{grid-template-columns:1fr}}

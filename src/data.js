@@ -23,7 +23,7 @@ export const initialStations = [
     qrCode: `SEFUS-${String(i + 1).padStart(3, '0')}`, qrUrl: ''
   })),
   { id: 'F01-1', name: '', kind: '快充設備', status: 'charging', amps: 42, qrCode: 'SEFUS-F01-1', qrUrl: '' },
-  { id: 'F01-2', name: '', kind: '快充設備', status: 'available', amps: 0, qrCode: 'SEFUS-F01-2', qrUrl: '' }
+  { id: 'F01-2', name: '', kind: '快充設備', status: 'offline', amps: 0, qrCode: 'SEFUS-F01-2', qrUrl: '' }
 ]
 
 export const initialLogs = [
