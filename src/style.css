@@ -265,6 +265,22 @@ body{background:#f5f2f8;color:#35115f}
 .employee-import-input{display:none}
 @media(max-width:900px){.employee-tools{overflow-x:auto;padding-bottom:6px}}
 
+/* Card management simplified to inventory, binding, and timed suspension. */
+.card-management-stats{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:18px}
+.card-management-filter{margin-bottom:18px}
+.card-management-filter .search-field{flex:1 1 320px;min-width:220px}
+.card-management-filter>.filter-field:not(.search-field){flex:0 1 220px;min-width:180px}
+.managed-card-table{min-width:900px}
+.managed-card-table code{font-size:12px;white-space:nowrap}
+.managed-card-table .card-actions{min-width:190px}
+.managed-card-table .card-actions .btn{white-space:nowrap}
+.card-management-dialog{display:grid;gap:12px}
+.card-management-dialog>p{margin:0;color:#667085}
+.card-management-dialog>label{display:grid;gap:6px;color:#667085;font-size:13px}
+.card-management-dialog input,.card-management-dialog select{width:100%;min-height:42px;padding:9px 11px;border:1px solid #d8e0ec;border-radius:9px;font:inherit;color:#25344a;background:#fff;box-sizing:border-box}
+.card-management-dialog .dialog-actions{margin-top:8px}
+@media(max-width:760px){.card-management-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.card-management-filter{align-items:stretch}.card-management-filter>.filter-field{min-width:100%!important}.card-management-dialog{padding:18px}}
+
 /* V8.7.1: employee station action button hierarchy */
 .employee-grid .station-card .btn{width:100%;min-height:48px;align-self:stretch;display:flex;align-items:center;justify-content:center;font-size:14px}
 .employee-grid .station-card{gap:14px}
@@ -475,6 +491,23 @@ body{background:#f5f2f8;color:#35115f}
 .announcement-edit-modal.modal-card{display:block;max-height:90vh;overflow:auto}
 .announcement-edit-modal .icon-button{border:0;background:transparent;color:#718096;font-size:22px;padding:4px 8px}
 
+.report-single-day-count{display:flex;align-items:baseline;gap:12px;padding:20px 0;color:#715493}
+.report-single-day-count strong,.report-day-detail>strong{font-size:34px;color:var(--brand-purple)}
+.report-single-day-count small{color:#8793a3}
+.report-drill-panel .report-level-heading{justify-content:space-between;margin-top:0}
+.report-drill-panel .report-level-heading h3{margin:0 0 4px!important}
+.report-drill-panel .report-level-heading p{margin:0}
+.report-day-detail{display:flex;align-items:baseline;gap:12px}
+.report-day-detail h3{margin-right:auto!important}
+.report-day-detail>span{color:#8793a3}
+.daily-bar-chart{display:grid;grid-template-columns:repeat(auto-fit,minmax(30px,1fr));grid-auto-rows:220px;height:auto;min-height:260px;overflow:visible;align-items:stretch;gap:5px}
+.daily-bar-chart.annual-bar-chart{grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:220px}
+.daily-bar-chart.daily-count-chart{grid-template-columns:repeat(auto-fit,minmax(30px,1fr));grid-auto-rows:220px}
+.daily-bar-chart .daily-bar-item{flex:initial;min-width:0;width:100%;height:100%}
+.daily-no-axis{display:block;width:100%;overflow:hidden}
+.daily-no-axis .daily-bar-chart{width:100%;min-width:0}
+@media(max-width:760px){.report-drill-panel .report-level-heading{align-items:flex-start}.report-day-detail{flex-wrap:wrap}}
+
 
 /* V8.9.3: equipment status uses white cards, colored outlines and clearer labels */
 .station-card.station-state-available,
@@ -496,6 +529,8 @@ body{background:#f5f2f8;color:#35115f}
 .daily-chart-wrap,.device-chart-with-axis{display:flex;align-items:stretch;gap:10px;min-width:0}
 .chart-y-axis{width:34px;flex:0 0 34px;display:flex;flex-direction:column;justify-content:space-between;padding:12px 0 28px;text-align:right;color:#7B6B8E;font-size:10px}
 .daily-bar-chart{flex:1;min-width:0}
+.daily-chart-wrap.daily-no-axis{display:block;width:100%;overflow:hidden}
+.daily-chart-wrap.daily-no-axis .daily-bar-chart{width:100%;min-width:0}
 .daily-bar-item i{background:#4B1688!important}
 .bar-chart span{background:#20B7C5!important}
 .bar-chart>div{position:relative}
@@ -586,6 +621,15 @@ body{background:#f5f2f8;color:#35115f}
 .manual-release-actions{display:flex;justify-content:flex-end;gap:8px}
 .manual-release-actions .btn{margin:0}
 .manual-status-message{padding:8px 0;color:#718096;font-size:13px;line-height:1.5}
+.manual-settings-entry{align-self:flex-start;min-width:108px}
+.station-status-source{color:#715493;font-size:13px;line-height:1.4}
+.station-current-user{padding:8px 0;color:#715493;font-size:14px;line-height:1.5}
+.station-current-user strong{color:#4b1688;font-weight:700}
+.device-status-dialog{width:min(520px,100%)}
+.device-status-dialog>p{margin:0 0 16px;color:#718096}
+.device-status-modal-field{display:grid;gap:7px;margin:14px 0;color:#4b1688;font-size:14px;font-weight:700}
+.device-status-modal-field select,.device-status-modal-field input{width:100%;padding:11px 12px;border:1px solid #d9e1ec;border-radius:9px;background:#fff;color:#24364b;font:inherit;font-weight:400}
+.device-status-modal-note{font-size:13px;color:#718096}
 @media(max-width:1450px){.stats-cards.status-six{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:760px){.stats-cards.status-six{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.stats-cards.status-six{grid-template-columns:1fr}}

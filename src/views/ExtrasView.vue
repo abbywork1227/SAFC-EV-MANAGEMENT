@@ -18,7 +18,8 @@ const manualStatuses = ref(Object.fromEntries(props.stations.filter(s => ['maint
 const draftManualStatuses = ref(Object.fromEntries(props.stations.map(s => [s.id, ['maintenance','fault'].includes(s.status) ? s.status : ''])))
 const changeReasons = ref({})
 const releaseReasons = ref({})
-const releasingStations = ref({})
+const manualSettingsStation = ref(null)
+const releaseStation = ref(null)
 const newTitle = ref('')
 const selectedFile = ref('')
 const todayLocal = new Date()
@@ -33,14 +34,9 @@ const dateFrom = ref(initialMonthStart)
 const dateTo = ref(initialToday)
 const appliedFrom = ref(initialMonthStart)
 const appliedTo = ref(initialToday)
-const reportMode = ref('month') // year | month | range
-const reportLevel = ref(1) // 1: monthly/daily, 2: selected-day details
+const reportMode = ref('month') // year | month | range | day
+const drillMonth = ref('')
 const selectedReportDate = ref('')
-const filteredLogs = computed(() => props.logs.filter(l => {
- const date = String(l.date || '')
- if (reportMode.value === 'year') return date.startsWith(`${reportYear.value}-`)
- return (!appliedFrom.value || date >= appliedFrom.value) && (!appliedTo.value || date <= appliedTo.value)
-}))
 const monthlyCounts = computed(() => Array.from({length:12}, (_,i) => {
  const month = String(i+1).padStart(2,'0')
  return { month, label:`${i+1}月`, count:props.logs.filter(l => l.date?.startsWith(`${reportYear.value}-${month}-`) && l.start).length }
@@ -57,34 +53,72 @@ const dailyCounts = computed(() => {
  }
  return result
 })
+const drillMonthRange = computed(() => {
+ if (!drillMonth.value) return null
+ const year=Number(reportYear.value), month=Number(drillMonth.value), last=new Date(year,month,0).getDate()
+ return { from:`${reportYear.value}-${drillMonth.value}-01`, to:`${reportYear.value}-${drillMonth.value}-${String(last).padStart(2,'0')}` }
+})
+const drillDailyCounts = computed(() => {
+ const range=drillMonthRange.value
+ if (!range) return []
+ const result=[]
+ for(let d=new Date(`${range.from}T00:00:00`), end=new Date(`${range.to}T00:00:00`); d<=end; d.setDate(d.getDate()+1)){
+  const key=localDateKey(d)
+  result.push({date:key,count:props.logs.filter(l=>l.date===key && l.start).length})
+ }
+ return result
+})
 const selectedDayLogs = computed(() => props.logs.filter(l => l.date === selectedReportDate.value && l.start))
-const summaryLogs = computed(() => reportLevel.value === 2 ? selectedDayLogs.value : filteredLogs.value)
-const hourlyCounts = computed(() => Array.from({length:24},(_,h)=>selectedDayLogs.value.filter(l => Number(String(l.start||'').slice(0,2))===h).length))
-const deviceCounts = computed(() => props.stations.map(st => ({ id:st.id, count:selectedDayLogs.value.filter(l=>l.station===st.id).length })))
-const maxHourly = computed(() => Math.max(1,...hourlyCounts.value))
+const scopeRange = computed(() => {
+ if (selectedReportDate.value) return { from:selectedReportDate.value, to:selectedReportDate.value }
+ if (reportMode.value === 'year' && drillMonthRange.value) return drillMonthRange.value
+ return { from:appliedFrom.value, to:appliedTo.value }
+})
+const scopeLabel = computed(() => {
+ if (selectedReportDate.value) return fmtDate(selectedReportDate.value)
+ if (reportMode.value === 'year' && drillMonth.value) return `${reportYear.value} 年 ${Number(drillMonth.value)} 月`
+ if (reportMode.value === 'year') return `${reportYear.value} 年全年`
+ if (reportMode.value === 'day') return fmtDate(appliedFrom.value)
+ if (reportMode.value === 'month') return `${reportYear.value} 年 ${Number(reportMonth.value || initialMonth)} 月`
+ return `${fmtDate(appliedFrom.value)}～${fmtDate(appliedTo.value)}`
+})
+const scopeLogs = computed(() => props.logs.filter(l => l.start && l.date >= scopeRange.value.from && l.date <= scopeRange.value.to))
+const summaryLogs = scopeLogs
+const hourlyCounts = computed(() => Array.from({length:24},(_,h)=>scopeLogs.value.filter(l => Number(String(l.start||'').slice(0,2))===h).length))
+const deviceCounts = computed(() => props.stations.map(st => ({ id:st.id, count:scopeLogs.value.filter(l=>l.station===st.id).length })))
 const dailyMax = computed(() => Math.max(5,Math.ceil(Math.max(0,...dailyCounts.value.map(x=>x.count))/5)*5))
+const drillDailyMax = computed(() => Math.max(5,Math.ceil(Math.max(0,...drillDailyCounts.value.map(x=>x.count))/5)*5))
 const hourlyAxisMax = computed(() => Math.max(5,Math.ceil(Math.max(0,...hourlyCounts.value)/5)*5))
 const deviceAxisMax = computed(() => Math.max(5,Math.ceil(Math.max(0,...deviceCounts.value.map(x=>x.count))/5)*5))
 const activeUsers = {'A02':'陳小華','A05':'黃志偉','A07':'許庭瑜','F01-1':'王小明'}
 function applyReportFilters(){
- selectedReportDate.value=''; reportLevel.value=1
- if(dateFrom.value || dateTo.value){
-  const monthStart=`${reportYear.value}-${reportMonth.value || initialMonth}-01`
-  const isWholeSelectedMonth=!!reportMonth.value && dateFrom.value===monthStart && dateTo.value===`${reportYear.value}-${reportMonth.value}-${String(new Date(Number(reportYear.value),Number(reportMonth.value),0).getDate()).padStart(2,'0')}`
-  reportMode.value=isWholeSelectedMonth?'month':'range'
-  appliedFrom.value=dateFrom.value; appliedTo.value=dateTo.value
- } else if(reportMonth.value){
-  reportMode.value='month'
-  const y=Number(reportYear.value),m=Number(reportMonth.value),last=new Date(y,m,0).getDate()
-  appliedFrom.value=`${reportYear.value}-${reportMonth.value}-01`; appliedTo.value=`${reportYear.value}-${reportMonth.value}-${String(last).padStart(2,'0')}`
- } else {
-  reportMode.value='year'; appliedFrom.value=`${reportYear.value}-01-01`; appliedTo.value=`${reportYear.value}-12-31`
+ let from=dateFrom.value, to=dateTo.value
+ if(!from && !to){
+  if(reportMonth.value){
+   const y=Number(reportYear.value),m=Number(reportMonth.value),last=new Date(y,m,0).getDate()
+   from=`${reportYear.value}-${reportMonth.value}-01`; to=`${reportYear.value}-${reportMonth.value}-${String(last).padStart(2,'0')}`
+  } else {
+   from=`${reportYear.value}-01-01`; to=`${reportYear.value}-12-31`
+  }
+ } else if(!from || !to){
+  return alert('請同時選擇開始日期與結束日期。')
  }
+ const start=new Date(`${from}T00:00:00`), end=new Date(`${to}T00:00:00`)
+ if(Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || from>to) return alert('日期區間無效，請確認開始與結束日期。')
+ const year=from.slice(0,4), month=from.slice(5,7)
+ const isWholeYear=from===`${year}-01-01` && to===`${year}-12-31`
+ const lastDay=String(new Date(Number(year),Number(month),0).getDate()).padStart(2,'0')
+ const isWholeMonth=from===`${year}-${month}-01` && to===`${year}-${month}-${lastDay}`
+ reportYear.value=year
+ reportMonth.value=isWholeMonth ? month : ''
+ appliedFrom.value=from; appliedTo.value=to
+ reportMode.value=isWholeYear?'year':isWholeMonth?'month':from===to?'day':'range'
+ drillMonth.value=''; selectedReportDate.value=''
 }
 function resetReportToCurrentMonth(){
  const now=new Date(), year=String(now.getFullYear()), month=String(now.getMonth()+1).padStart(2,'0'), today=localDateKey(now)
  reportYear.value=year; reportMonth.value=month; dateFrom.value=`${year}-${month}-01`; dateTo.value=today
- appliedFrom.value=dateFrom.value; appliedTo.value=dateTo.value; reportMode.value='month'; reportLevel.value=1; selectedReportDate.value=''
+ appliedFrom.value=dateFrom.value; appliedTo.value=dateTo.value; reportMode.value='month'; drillMonth.value=''; selectedReportDate.value=''
 }
 function clearReportFilters(){ resetReportToCurrentMonth() }
 function onReportYearChange(){
@@ -96,26 +130,19 @@ function onReportMonthChange(){
   dateFrom.value=`${reportYear.value}-${reportMonth.value}-01`; dateTo.value=`${reportYear.value}-${reportMonth.value}-${String(last).padStart(2,'0')}`
  } else { dateFrom.value=''; dateTo.value='' }
 }
-function openReportDay(value){
- if(reportMode.value==='year'){
-  const monthMatch=String(value).match(/^(\d{1,2})月$/)
-  if(!monthMatch) return
-  const month=String(Number(monthMatch[1])).padStart(2,'0')
-  const year=Number(reportYear.value), monthNumber=Number(month), last=new Date(year,monthNumber,0).getDate()
-  reportMonth.value=month
-  dateFrom.value=`${reportYear.value}-${month}-01`
-  dateTo.value=`${reportYear.value}-${month}-${String(last).padStart(2,'0')}`
-  appliedFrom.value=dateFrom.value
-  appliedTo.value=dateTo.value
-  reportMode.value='month'
-  reportLevel.value=1
-  selectedReportDate.value=''
-  return
- }
- selectedReportDate.value=String(value)
- reportLevel.value=2
+function openReportMonth(value){
+ const monthMatch=String(value).match(/^(\d{1,2})月$/)
+ if(reportMode.value!=='year' || !monthMatch) return
+ drillMonth.value=String(Number(monthMatch[1])).padStart(2,'0')
+ selectedReportDate.value=''
 }
-function backReportLevel(){ reportLevel.value=1; selectedReportDate.value='' }
+function openReportDay(value){
+ const date=String(value)
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date)) return
+ selectedReportDate.value=date
+}
+function clearReportDrilldown(){ drillMonth.value=''; selectedReportDate.value='' }
+function clearDayDrilldown(){ selectedReportDate.value='' }
 function fmtDate(day){ return day ? day.replaceAll('-','/') : '' }
 const totalUseMinutes = computed(() => summaryLogs.value.reduce((sum, log) => {
  const d=String(log.duration||''); const h=d.match(/(\d+)\s*小時/); const m=d.match(/(\d+)\s*分/)
@@ -125,15 +152,13 @@ const averageUseMinutes = computed(() => summaryLogs.value.length ? Math.round(t
 const totalUseHours = computed(() => (totalUseMinutes.value/60).toFixed(1))
 const averageUseLabel = computed(() => `${Math.floor(averageUseMinutes.value/60)} 小時 ${averageUseMinutes.value%60} 分`)
 const reportDays = computed(() => {
- const a=new Date(appliedFrom.value+'T00:00:00'), b=new Date(appliedTo.value+'T00:00:00')
+ const a=new Date(scopeRange.value.from+'T00:00:00'), b=new Date(scopeRange.value.to+'T00:00:00')
  return Math.max(1,Math.floor((b-a)/86400000)+1)
 })
 const historicalUtilization = computed(() => {
- const days = reportLevel.value === 2 ? 1 : reportDays.value
- const capacity=props.stations.length*days*24*60
+ const capacity=props.stations.length*reportDays.value*24*60
  return capacity ? `${(totalUseMinutes.value/capacity*100).toFixed(2)}%` : '0.00%'
 })
-const activeTab = ref('usage')
 const carouselSeconds = ref('3')
 const carouselSavedSeconds = ref('3')
 const carouselDirty = computed(() => carouselSeconds.value !== carouselSavedSeconds.value)
@@ -188,45 +213,33 @@ function clearAnnouncement(item){
  item.title=''; item.file=''; item.enabled=false
 }
 async function exportReport(){
- const year=Number(reportYear.value)
- const from=reportLevel.value===2?selectedReportDate.value:appliedFrom.value
- const to=reportLevel.value===2?selectedReportDate.value:appliedTo.value
- const rangeLogs=props.logs.filter(l=>l.start && l.date>=from && l.date<=to)
- const yearLogs=props.logs.filter(l=>l.start && l.date?.startsWith(`${reportYear.value}-`))
- const dateRows=[]
- if(reportMode.value==='year' && reportLevel.value===1){
-  const start=new Date(year,0,1),end=new Date(year,11,31)
-  for(let d=new Date(start);d<=end;d.setDate(d.getDate()+1)){
-   const key=localDateKey(d); dateRows.push({label:fmtDate(key),value:yearLogs.filter(l=>l.date===key).length})
-  }
+ const from=scopeRange.value.from, to=scopeRange.value.to
+ const usageRows=[]
+ if(reportMode.value==='year' && !drillMonth.value && !selectedReportDate.value){
+  usageRows.push(...monthlyCounts.value.map(row=>[row.label,row.count]))
  } else {
-  for(let d=new Date(`${from}T00:00:00`);d<=new Date(`${to}T00:00:00`);d.setDate(d.getDate()+1)){
-   const key=localDateKey(d); dateRows.push({label:fmtDate(key),value:rangeLogs.filter(l=>l.date===key).length})
+  const fromDate=new Date(`${from}T00:00:00`), toDate=new Date(`${to}T00:00:00`)
+  for(let d=new Date(fromDate);d<=toDate;d.setDate(d.getDate()+1)){
+   const date=localDateKey(d)
+   usageRows.push([fmtDate(date),scopeLogs.value.filter(log=>log.date===date).length])
   }
  }
- const monthRows=Array.from({length:12},(_,i)=>{
-  const m=String(i+1).padStart(2,'0')
-  return {label:`${i+1}月`,value:yearLogs.filter(l=>l.date?.startsWith(`${reportYear.value}-${m}-`)).length}
- })
- const hourlySource=reportLevel.value===2?selectedDayLogs.value:rangeLogs
- const hourRows=Array.from({length:24},(_,h)=>({label:`${String(h).padStart(2,'0')}:00`,value:hourlySource.filter(l=>Number(String(l.start||'').slice(0,2))===h).length}))
- const deviceRows=props.stations.map(st=>({label:st.id,value:(reportLevel.value===2?selectedDayLogs.value:rangeLogs).filter(l=>l.station===st.id).length}))
- const sheets=[]
- if(reportLevel.value===2){
-  sheets.push({name:'指定日期摘要',title:`指定日期統計｜${fmtDate(selectedReportDate.value)}`,subtitle:`統計日期：${fmtDate(selectedReportDate.value)}`,tables:[{title:'當日充電開始總次數',headers:['統計項目','數值'],rows:[['充電開始次數',selectedDayLogs.value.length]]}]})
-  sheets.push({name:'24小時統計',title:'24 小時使用分布',subtitle:`統計日期：${fmtDate(selectedReportDate.value)}`,tables:[{title:'每小時充電開始次數',headers:['時段','充電開始次數'],rows:hourRows.map(x=>[x.label,x.value]),totalLabel:'合計',totalValue:selectedDayLogs.value.length,chart:{categories:hourRows.map(x=>x.label),values:hourRows.map(x=>x.value),title:'24 小時使用分布',barDir:'col'}}]})
-  sheets.push({name:'設備統計',title:'各設備使用次數',subtitle:`統計日期：${fmtDate(selectedReportDate.value)}`,tables:[{title:'各設備充電開始次數',headers:['設備編號','充電開始次數'],rows:deviceRows.map(x=>[x.label,x.value]),totalLabel:'合計',totalValue:selectedDayLogs.value.length,chart:{categories:deviceRows.map(x=>x.label),values:deviceRows.map(x=>x.value),title:'各設備使用次數',barDir:'bar'}}]})
- } else if(reportMode.value==='year'){
-  sheets.push({name:'年度統計',title:`${reportYear.value} 年度每月使用統計`,subtitle:`統計範圍：${reportYear.value} 年`,tables:[{title:'每月使用統計',headers:['月份','充電開始次數'],rows:monthRows.map(x=>[x.label,x.value]),totalLabel:'全年合計',totalValue:yearLogs.length,chart:{categories:monthRows.map(x=>x.label),values:monthRows.map(x=>x.value),title:'每月使用次數',barDir:'col'}}]})
-  sheets.push({name:'每日統計',title:`${reportYear.value} 年每日使用統計`,subtitle:`統計範圍：${reportYear.value}/01/01～${reportYear.value}/12/31`,tables:[{title:'每日使用統計',headers:['日期','充電開始次數'],rows:dateRows.map(x=>[x.label,x.value]),totalLabel:'全年合計',totalValue:yearLogs.length,chart:{categories:dateRows.map(x=>x.label),values:dateRows.map(x=>x.value),title:'每日使用次數',barDir:'col'}}]})
-  sheets.push({name:'時段設備彙總',title:`${reportYear.value} 年時段及設備彙總`,subtitle:`統計範圍：${reportYear.value} 年`,tables:[{title:'每小時使用次數',headers:['時段','充電開始次數'],rows:hourRows.map(x=>[x.label,x.value]),totalLabel:'全年合計',totalValue:yearLogs.length,chart:{categories:hourRows.map(x=>x.label),values:hourRows.map(x=>x.value),title:'全年各小時使用次數',barDir:'col'}},{title:'各設備使用次數',headers:['設備編號','充電開始次數'],rows:deviceRows.map(x=>[x.label,x.value]),totalLabel:'全年合計',totalValue:yearLogs.length,chart:{categories:deviceRows.map(x=>x.label),values:deviceRows.map(x=>x.value),title:'全年各設備使用次數',barDir:'bar'}}]})
- } else {
-  const rangeLabel=`${fmtDate(from)}～${fmtDate(to)}`
-  sheets.push({name:'每日統計',title:'日期區間每日使用統計',subtitle:`統計範圍：${rangeLabel}`,tables:[{title:'每日使用統計',headers:['日期','充電開始次數'],rows:dateRows.map(x=>[x.label,x.value]),totalLabel:'區間合計',totalValue:rangeLogs.length,chart:{categories:dateRows.map(x=>x.label),values:dateRows.map(x=>x.value),title:'每日使用次數',barDir:'col'}}]})
-  sheets.push({name:'每小時統計',title:'日期區間每小時使用統計',subtitle:`統計範圍：${rangeLabel}`,tables:[{title:'每小時使用次數',headers:['時段','充電開始次數'],rows:hourRows.map(x=>[x.label,x.value]),totalLabel:'區間合計',totalValue:rangeLogs.length,chart:{categories:hourRows.map(x=>x.label),values:hourRows.map(x=>x.value),title:'各小時使用次數',barDir:'col'}}]})
-  sheets.push({name:'設備統計',title:'日期區間各設備使用統計',subtitle:`統計範圍：${rangeLabel}`,tables:[{title:'各設備使用次數',headers:['設備編號','充電開始次數'],rows:deviceRows.map(x=>[x.label,x.value]),totalLabel:'區間合計',totalValue:rangeLogs.length,chart:{categories:deviceRows.map(x=>x.label),values:deviceRows.map(x=>x.value),title:'各設備使用次數',barDir:'bar'}}]})
- }
- const fileName=`充電統計報表_${reportLevel.value===2?selectedReportDate.value:reportYear.value}.xlsx`
+ const hourRows=hourlyCounts.value.map((count,h)=>[`${String(h).padStart(2,'0')}:00`,count])
+ const deviceRows=deviceCounts.value.map(row=>[row.id,row.count])
+ const summaryRows=[
+  ['統計範圍',scopeLabel.value],
+  ['充電使用次數',summaryLogs.value.length],
+  ['累計使用時數',Number(totalUseHours.value)],
+  ['平均單次使用時間（分鐘）',averageUseMinutes.value],
+  ['設備使用率（%）',Number(historicalUtilization.value.replace('%',''))]
+ ]
+ const sheets=[
+  {name:'摘要',title:'充電統計摘要',subtitle:`統計範圍：${scopeLabel.value}`,tables:[{title:'摘要數值',headers:['統計項目','數值'],rows:summaryRows}]},
+  {name:'使用次數',title:'使用次數',subtitle:`統計範圍：${scopeLabel.value}`,tables:[{title:'充電開始次數',headers:['月份／日期','使用次數'],rows:usageRows}]},
+  {name:'設備使用次數',title:'各設備使用次數',subtitle:`統計範圍：${scopeLabel.value}`,tables:[{title:'設備統計',headers:['設備編號','使用次數'],rows:deviceRows}]},
+  {name:'24小時分布',title:'24 小時使用分布',subtitle:`統計範圍：${scopeLabel.value}`,tables:[{title:'充電開始時段',headers:['時段','使用次數'],rows:hourRows}]}
+ ]
+ const fileName=`充電統計報表_${from}_${to}.xlsx`
  try { await downloadReportWorkbook(sheets,fileName,`匯出時間：${new Date().toLocaleString('zh-TW',{hour12:false})}`) }
  catch(error){ console.error(error); alert('Excel 報表產生失敗，請稍後再試。') }
 }
@@ -326,10 +339,22 @@ function saveManualStatus(station){
  manualStatuses.value[station.id]=next
  statusHistory.value.unshift({id:Date.now()+Math.random(),station:station.id,from:statusText(previous),to:statusText(next),reason,operator:props.operator,time:new Date().toLocaleString('zh-TW',{hour12:false})})
  changeReasons.value[station.id]=''
+ manualSettingsStation.value=null
  alert('設備狀態已儲存。')
 }
-function beginRelease(station){ if(!manualStatuses.value[station.id]) return; releasingStations.value[station.id]=true; releaseReasons.value[station.id]='' }
-function cancelRelease(station){ releasingStations.value[station.id]=false; releaseReasons.value[station.id]='' }
+function openManualSettings(station){
+ draftManualStatuses.value[station.id]=''
+ changeReasons.value[station.id]=''
+ manualSettingsStation.value=station
+}
+function cancelManualSettings(station=manualSettingsStation.value){
+ if(!station) return
+ draftManualStatuses.value[station.id]=''
+ changeReasons.value[station.id]=''
+ manualSettingsStation.value=null
+}
+function beginRelease(station){ if(!manualStatuses.value[station.id]) return; releaseReasons.value[station.id]=''; releaseStation.value=station }
+function cancelRelease(station=releaseStation.value){ if(!station) return; releaseReasons.value[station.id]=''; releaseStation.value=null }
 function confirmRelease(station){
  const reason=String(releaseReasons.value[station.id]||'').trim()
  if(!reason) return alert('請填寫解除原因。')
@@ -339,13 +364,10 @@ function confirmRelease(station){
  delete manualStatuses.value[station.id]
  draftManualStatuses.value[station.id]=''
  statusHistory.value.unshift({id:Date.now()+Math.random(),station:station.id,from:statusText(previous),to:releaseLabel,reason,operator:props.operator,time:new Date().toLocaleString('zh-TW',{hour12:false})})
- releasingStations.value[station.id]=false; releaseReasons.value[station.id]=''
+ releaseStation.value=null; releaseReasons.value[station.id]=''
  alert('人工狀態已解除，設備恢復系統狀態判斷。')
 }
 function statusText(v){return ({available:'可使用',charging:'使用中',maintenance:'維修',fault:'故障',offline:'離線'})[v]||v}
-const peakHour = computed(()=>{const counts={}; filteredLogs.value.forEach(l=>{const t=String(l.start||''); const h=Number(t.slice(0,2)); if(Number.isFinite(h)&&t.includes(':')) counts[h]=(counts[h]||0)+1}); const sorted=Object.entries(counts).sort((a,b)=>b[1]-a[1]); return sorted.length?Number(sorted[0][0]):null})
-const peakLabel = computed(()=>peakHour.value===null?'資料不足':`${String(peakHour.value).padStart(2,'0')}:00–${String((peakHour.value+1)%24).padStart(2,'0')}:00`)
-const offPeakLabel = computed(()=>peakHour.value===null?'資料不足':`非尖峰時段（其餘時段）`)
 function move(item,dir){const i=announcements.value.indexOf(item),j=i+dir;if(j<0||j>=announcements.value.length)return;[announcements.value[i],announcements.value[j]]=[announcements.value[j],announcements.value[i]];announcements.value.forEach((x,k)=>x.order=k+1)}
 function notice(message){ window.alert(message) }
 function exportStatusHistory(){ const rows=[['異動時間','設備','原狀態','新狀態','變更原因','操作人員'],...filteredStatusHistory.value.map(x=>[x.time,x.station,x.from,x.to,x.reason,x.operator])]; const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); const html='\ufeff<html><head><meta charset="UTF-8"></head><body><table>'+rows.map((r,i)=>'<tr>'+r.map(v=>`<${i===0?'th':'td'}>${esc(v)}</${i===0?'th':'td'}>`).join('')+'</tr>').join('')+'</table></body></html>'; const url=URL.createObjectURL(new Blob([html],{type:'application/vnd.ms-excel;charset=utf-8;'})); const a=document.createElement('a');a.href=url;a.download='設備狀態異動紀錄.xls';a.click();URL.revokeObjectURL(url) }
@@ -365,15 +387,40 @@ function exportStatusHistory(){ const rows=[['異動時間','設備','原狀態'
  </template>
  <template v-else-if="page==='reports'">
   <div class="export-toolbar"><button class="btn btn-primary" @click="exportReport">↓ 匯出統計報表（Excel）</button></div>
-  <div class="stats-cards report-summary-cards"><article><small>充電總次數</small><strong>{{summaryLogs.length}}</strong><span>次｜{{reportLevel===2?'指定日期':'選定期間'}}</span></article><article><small>累計使用時數</small><strong>{{totalUseHours}}</strong><span>小時</span></article><article><small>平均單次使用時間</small><strong class="summary-long">{{averageUseLabel}}</strong><span>每次充電平均</span></article><article><small>設備使用率</small><strong>{{historicalUtilization}}</strong><span>依設備數與期間時數估算</span></article></div>
-  <div class="filter-panel report-filter-panel"><div class="filter-field"><label>年度</label><select v-model="reportYear" @change="onReportYearChange"><option v-for="y in reportYears" :key="y" :value="String(y)">{{y}} 年</option></select></div><div class="filter-field"><label>月份（可留空查全年）</label><select v-model="reportMonth" @change="onReportMonthChange"><option value="">全年</option><option v-for="m in 12" :key="m" :value="String(m).padStart(2,'0')">{{m}} 月</option></select></div><div class="filter-field"><label>起始日期</label><input type="date" v-model="dateFrom" /></div><div class="filter-field"><label>結束日期</label><input type="date" v-model="dateTo" /></div><button class="btn btn-outline" @click="applyReportFilters">查詢</button><button class="btn btn-light" @click="clearReportFilters">清除條件</button></div>
-  <div v-if="reportLevel===1" class="report-panel"><h3>{{reportMode==='year'?'每月使用次數':'每日使用次數'}}</h3><p v-if="reportMode==='year'">{{reportYear}} 年各月份充電開始次數；點選月份可查看該月每日明細。</p><p v-else>{{fmtDate(appliedFrom)}}～{{fmtDate(appliedTo)}} 每日充電開始次數；點選長條可查看該日明細。</p><div class="daily-chart-wrap"><div class="chart-y-axis"><span v-for="tick in 6" :key="tick">{{Math.round(dailyMax*(6-tick)/5)}}</span></div><div class="daily-bar-chart"><button v-for="d in dailyCounts" :key="d.date" class="daily-bar-item" @click="openReportDay(d.date)" :title="`${d.date}：${d.count} 次`"><span class="daily-bar-value">{{d.count}}</span><i :style="{height:Math.max(2,d.count/dailyMax*100)+'%'}"></i><small>{{reportMode==='year'?d.date:d.date.slice(5).replace('-','/')}}</small></button></div></div><div v-if="!dailyCounts.length" class="empty-cell">目前沒有符合條件的統計資料</div></div>
-  <template v-else>
-   <div class="report-level-heading"><button class="btn btn-outline" @click="backReportLevel">← 返回上一層</button><strong>統計日期：{{fmtDate(selectedReportDate)}}</strong></div>
-   <div class="report-panel"><h3>24 小時使用分布</h3><p>依充電開始時間統計各小時的使用次數。</p><div class="daily-chart-wrap hourly-chart-wrap"><div class="chart-y-axis"><span v-for="tick in 6" :key="tick">{{Math.round(hourlyAxisMax*(6-tick)/5)}}</span></div><div class="bar-chart"> <div v-for="(v,i) in hourlyCounts" :key="i"><b>{{v}}</b><span :style="{height:Math.max(2,(v/hourlyAxisMax)*100)+'%'}"></span><small>{{String(i).padStart(2,'0')}}:00</small></div></div></div><div v-if="!selectedDayLogs.length" class="empty-cell">此日期沒有充電開始紀錄</div></div>
-   <div class="report-panel"><h3>各設備使用次數</h3><p>統計 {{fmtDate(selectedReportDate)}} 各設備的充電開始次數。</p><div class="device-chart-with-axis device-bars-single"><div class="device-chart-rows"><div v-for="s in deviceCounts" :key="s.id"><label>{{s.id}}</label><span><i :style="{width:Math.min(100,(s.count/deviceAxisMax)*100)+'%'}"></i></span><b>{{s.count}} 次</b></div></div></div></div>
-  </template>
-  <div class="note-box">統計以充電開始時間計算；QR Code 發放不計入充電次數。年度查詢顯示每月統計；月份或日期區間查詢顯示每日統計。點選日期後，同頁顯示 24 小時分布及各設備使用次數。匯出為 XLSX 活頁簿，依查詢層級分頁，包含數字資料、合計及原生圖表。展示數據以目前前端紀錄為準，正式環境需串接實際紀錄資料。</div>
+  <div class="filter-panel report-filter-panel">
+   <div class="filter-field"><label>年度</label><select v-model="reportYear" @change="onReportYearChange"><option v-for="y in reportYears" :key="y" :value="String(y)">{{y}} 年</option></select></div>
+   <div class="filter-field"><label>月份（留空查全年）</label><select v-model="reportMonth" @change="onReportMonthChange"><option value="">全年</option><option v-for="m in 12" :key="m" :value="String(m).padStart(2,'0')">{{m}} 月</option></select></div>
+   <div class="filter-field"><label>起始日期</label><input type="date" v-model="dateFrom" /></div>
+   <div class="filter-field"><label>結束日期</label><input type="date" v-model="dateTo" /></div>
+   <button class="btn btn-outline" @click="applyReportFilters">查詢</button>
+   <button class="btn btn-light" @click="clearReportFilters">清除條件</button>
+  </div>
+  <div class="stats-cards report-summary-cards"><article><small>充電總次數</small><strong>{{summaryLogs.length}}</strong><span>次｜{{scopeLabel}}</span></article><article><small>累計使用時數</small><strong>{{totalUseHours}}</strong><span>小時</span></article><article><small>平均單次使用時間</small><strong class="summary-long">{{averageUseLabel}}</strong><span>每次充電平均</span></article><article><small>設備使用率</small><strong>{{historicalUtilization}}</strong><span>依設備數與期間時數估算</span></article></div>
+
+  <div class="report-panel report-usage-panel">
+   <h3>使用次數</h3>
+   <p>統計範圍：{{reportMode==='year' && !drillMonth ? `${reportYear} 年全年` : reportMode==='day' ? fmtDate(appliedFrom) : `${fmtDate(appliedFrom)}～${fmtDate(appliedTo)}`}}；點選月份或日期可在下方展開明細。</p>
+    <div v-if="reportMode==='day'" class="report-single-day-count"><span>單日充電使用次數</span><strong>{{scopeLogs.length}}</strong><small>{{fmtDate(appliedFrom)}}</small></div>
+    <div v-else class="daily-chart-wrap" :class="reportMode==='year' ? '' : 'daily-no-axis'">
+    <div v-if="reportMode==='year'" class="chart-y-axis"><span v-for="tick in 6" :key="tick">{{Math.round(dailyMax*(6-tick)/5)}}</span></div>
+    <div class="daily-bar-chart" :class="reportMode==='year' ? 'annual-bar-chart' : 'daily-count-chart'">
+     <button v-for="d in dailyCounts" :key="d.date" class="daily-bar-item" @click="reportMode==='year' ? openReportMonth(d.date) : openReportDay(d.date)" :title="`${d.date}：${d.count} 次`">
+       <span class="daily-bar-value">{{d.count}}</span><i :style="{height:Math.max(2,d.count/dailyMax*100)+'%'}"></i><small>{{reportMode==='year'?d.date:d.date.slice(-2)}}</small>
+     </button>
+    </div>
+   </div>
+   <div v-if="reportMode!=='year' && !dailyCounts.length" class="empty-cell">目前沒有符合條件的日期</div>
+  </div>
+
+  <div v-if="reportMode==='year' && drillMonth" class="report-panel report-drill-panel">
+   <div class="report-level-heading"><div><h3>{{reportYear}} 年 {{Number(drillMonth)}} 月每日使用次數</h3><p>全年統計仍保留在上方；點選日期可再展開單日統計。</p></div><button v-if="selectedReportDate" class="btn btn-outline" @click="clearDayDrilldown">返回月份統計</button><button v-else class="btn btn-outline" @click="clearReportDrilldown">清除深入查看</button></div>
+   <div class="daily-chart-wrap daily-no-axis"><div class="daily-bar-chart daily-count-chart"><button v-for="d in drillDailyCounts" :key="d.date" class="daily-bar-item" @click="openReportDay(d.date)" :title="`${d.date}：${d.count} 次`"><span class="daily-bar-value">{{d.count}}</span><i :style="{height:Math.max(2,d.count/drillDailyMax*100)+'%'}"></i><small>{{d.date.slice(-2)}}</small></button></div></div>
+  </div>
+  <div v-if="selectedReportDate && !(reportMode==='year' && drillMonth)" class="report-panel report-day-detail"><h3>單日統計：{{fmtDate(selectedReportDate)}}</h3><button class="btn btn-outline" @click="clearDayDrilldown">{{reportMode==='month'?'返回月份統計':'返回日期區間統計'}}</button></div>
+
+  <div class="report-panel"><h3>24 小時使用分布</h3><p>依充電開始時間統計各時段次數。統計範圍：{{scopeLabel}}</p><div class="daily-chart-wrap hourly-chart-wrap"><div class="chart-y-axis"><span v-for="tick in 6" :key="tick">{{Math.round(hourlyAxisMax*(6-tick)/5)}}</span></div><div class="bar-chart"><div v-for="(v,i) in hourlyCounts" :key="i"><b>{{v}}</b><span :style="{height:Math.max(2,(v/hourlyAxisMax)*100)+'%'}"></span><small>{{String(i).padStart(2,'0')}}:00</small></div></div></div><div v-if="!scopeLogs.length" class="empty-cell">此統計範圍沒有充電開始紀錄</div></div>
+  <div class="report-panel"><h3>各設備使用次數</h3><p>統計範圍：{{scopeLabel}}</p><div class="device-chart-with-axis device-bars-single"><div class="device-chart-rows"><div v-for="s in deviceCounts" :key="s.id"><label>{{s.id}}</label><span><i :style="{width:Math.min(100,(s.count/deviceAxisMax)*100)+'%'}"></i></span><b>{{s.count}} 次</b></div></div></div><div v-if="!scopeLogs.length" class="empty-cell">此統計範圍沒有充電開始紀錄</div></div>
+  <div class="note-box">統計以有充電開始時間的紀錄計算，QR Code 發放不計入充電次數。年度與月份統計可逐層查看；設備使用次數及 24 小時分布會同步套用目前選取範圍。Excel 匯出摘要與資料表，不包含圖表。展示數據以目前前端紀錄為準，正式環境需串接實際紀錄資料。</div>
  </template>
  <template v-else-if="page==='equipment'">
    <div class="export-toolbar"><button class="btn btn-primary" @click="exportStatusHistory">↓ 匯出設備異動紀錄</button></div>
@@ -403,24 +450,29 @@ function exportStatusHistory(){ const rows=[['異動時間','設備','原狀態'
    <div class="station-grid">
     <article v-for="s in pagedStations" :key="s.id" class="station-card management-station-card" :class="`station-state-${s.status}`">
      <div class="station-top"><strong>{{s.id}}</strong><span class="status" :class="s.status==='maintenance'?'neutral':s.status">{{statusText(s.status)}}</span></div>
-     <div v-if="s.status==='charging'" class="manual-status-message">設備使用中，請先停止操作。</div>
-     <template v-else-if="manualStatuses[s.id]">
-      <div class="manual-status-heading"><strong>管理者人工設定</strong><span>目前：{{statusText(manualStatuses[s.id])}}</span></div>
-      <div class="manual-status-message">此設備已設定{{statusText(manualStatuses[s.id])}}，如需變更請先解除。</div>
-      <div v-if="releasingStations[s.id]" class="manual-reason-field"><label>解除原因（必填）</label><input v-model="releaseReasons[s.id]" placeholder="請輸入解除原因" /><div class="manual-release-actions"><button class="btn btn-light" @click="cancelRelease(s)">取消</button><button class="btn btn-primary" @click="confirmRelease(s)">確認解除</button></div></div>
-      <button v-else class="btn btn-outline manual-release-btn" @click="beginRelease(s)">解除</button>
-     </template>
-     <template v-else-if="s.status==='available' || s.status==='offline'">
-      <div class="manual-status-heading"><strong>管理者人工設定</strong><span>目前：系統判斷</span></div>
-      <label class="manual-status-label">人工狀態</label>
-      <div class="manual-status-controls">
-       <select v-model="draftManualStatuses[s.id]"><option value="" disabled>請選擇狀態</option><option value="maintenance">維修</option><option value="fault">故障</option></select>
-       <button class="btn btn-primary manual-save-btn" :disabled="!draftManualStatuses[s.id] || !String(changeReasons[s.id]||'').trim()" @click="saveManualStatus(s)">儲存</button>
-      </div>
-      <div v-if="draftManualStatuses[s.id]" class="manual-reason-field"><label>設定原因（必填）</label><input v-model="changeReasons[s.id]" placeholder="請輸入設定原因" /></div>
-     </template>
-     <div v-else class="manual-status-message">此設備目前無法進行人工設定。</div>
+      <div class="station-status-source">{{manualStatuses[s.id] ? '人工設定' : '系統判斷'}}</div>
+      <div v-if="s.status==='charging'" class="station-current-user">目前使用者：<strong>{{activeUsers[s.id] || '資料尚未提供'}}</strong></div>
+      <button v-else-if="manualStatuses[s.id]" class="btn btn-outline manual-release-btn" @click="beginRelease(s)">解除{{manualStatuses[s.id]==='fault'?'故障':'維修'}}</button>
+      <button v-else-if="s.status==='available' || s.status==='offline'" class="btn btn-outline manual-settings-entry" @click="openManualSettings(s)">設定狀態</button>
     </article>
+   </div>
+   <div v-if="manualSettingsStation" class="modal-backdrop" @click.self="cancelManualSettings()">
+    <section class="dialog device-status-dialog">
+     <div class="dialog-head"><h3>設定設備狀態</h3><button class="icon-close" aria-label="關閉" @click="cancelManualSettings()">×</button></div>
+     <p>{{manualSettingsStation.id}}｜目前狀態：{{statusText(manualSettingsStation.status)}}</p>
+     <label class="device-status-modal-field">人工狀態<select v-model="draftManualStatuses[manualSettingsStation.id]"><option value="" disabled>請選擇狀態</option><option value="maintenance">維修</option><option value="fault">故障</option></select></label>
+     <label v-if="draftManualStatuses[manualSettingsStation.id]" class="device-status-modal-field">設定原因（必填）<input v-model="changeReasons[manualSettingsStation.id]" placeholder="請輸入設定原因" /></label>
+     <div class="dialog-actions"><button class="btn btn-light" @click="cancelManualSettings()">取消</button><button class="btn btn-primary" :disabled="!draftManualStatuses[manualSettingsStation.id] || !String(changeReasons[manualSettingsStation.id]||'').trim()" @click="saveManualStatus(manualSettingsStation)">儲存</button></div>
+    </section>
+   </div>
+   <div v-if="releaseStation" class="modal-backdrop" @click.self="cancelRelease()">
+    <section class="dialog device-status-dialog">
+     <div class="dialog-head"><h3>解除{{manualStatuses[releaseStation.id]==='fault'?'故障':'維修'}}</h3><button class="icon-close" aria-label="關閉" @click="cancelRelease()">×</button></div>
+     <p>{{releaseStation.id}}｜目前狀態：{{statusText(releaseStation.status)}}</p>
+     <label class="device-status-modal-field">解除原因（必填）<input v-model="releaseReasons[releaseStation.id]" placeholder="請輸入解除原因" /></label>
+     <p class="device-status-modal-note">解除後設備將恢復系統判定狀態。</p>
+     <div class="dialog-actions"><button class="btn btn-light" @click="cancelRelease()">取消</button><button class="btn btn-primary" :disabled="!String(releaseReasons[releaseStation.id]||'').trim()" @click="confirmRelease(releaseStation)">確認解除</button></div>
+    </section>
    </div>
    <div class="pagination-row"><span>共 {{filteredStations.length}} 台設備｜每頁 10 筆</span><div class="pagination-controls"><button class="btn btn-small btn-outline" :disabled="stationPage<=1" @click="changeStationPage(stationPage-1)">上一頁</button><span>第 {{stationPage}} / {{stationPageCount}} 頁</span><button class="btn btn-small btn-outline" :disabled="stationPage>=stationPageCount" @click="changeStationPage(stationPage+1)">下一頁</button></div></div>
   

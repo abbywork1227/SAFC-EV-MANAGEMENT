@@ -13,6 +13,7 @@ import ExtrasView from './views/ExtrasView.vue'
 const employees = ref(initialEmployees.map(x => ({ ...x })))
 const stations = ref(initialStations.map(x => ({ ...x })))
 const logs = ref(initialLogs.map(x => ({ ...x })))
+const cardSuspensions = ref({})
 const mode = ref('')
 const currentUser = ref(null)
 const activePage = ref('dashboard')
@@ -158,6 +159,11 @@ watch(() => inactivitySettings.value.enabled, enabled => {
 })
 
 function authenticate(uid) {
+  const suspension = cardSuspensions.value[uid]
+  const now = Date.now()
+  if (suspension && now >= new Date(suspension.start).getTime() && now <= new Date(suspension.end).getTime()) {
+    return { ok: false, message: '此卡片目前停用中，請於停用期限結束後再使用。' }
+  }
   const person = employees.value.find(e => e.uid === uid && e.active)
   if (!person) return { ok: false, message: '卡片未授權、尚未綁定或已停用，請確認後再試。' }
   if (mode.value === 'manage' && person.role !== '管理者') {
@@ -213,9 +219,22 @@ function toggleEmployee(id) {
 function clearSuspendTarget() {
   suspendEmployeeId.value = ''
 }
-function updateEmployeeCard(id, uid) {
-  const employee = employees.value.find(e => e.id === id)
-  if (employee) employee.uid = uid
+function updateEmployeeCard(id, uid, name, dept) {
+  let employee = employees.value.find(e => e.id === id)
+  if (!employee && uid) {
+    employee = { id, name, dept, uid, role: '一般員工', active: true }
+    employees.value.push(employee)
+    return
+  }
+  if (employee) {
+    if (name) employee.name = name
+    if (dept) employee.dept = dept
+    employee.uid = uid
+  }
+}
+function setCardSuspension(uid, suspension) {
+  if (suspension) cardSuspensions.value[uid] = suspension
+  else delete cardSuspensions.value[uid]
 }
 function importEmployees(rows) {
   const next = rows.map(row => ({
@@ -303,7 +322,7 @@ function downloadCsv(filename, rows) {
       <div v-if="activePage==='settings' && settingsSubpage==='announcements'" class="subpage-back"><button class="btn btn-outline" @click="settingsSubpage=''">← 返回系統設定</button></div>
       <ExtrasView v-if="['dashboard','reports','points'].includes(activePage) || (activePage==='settings' && settingsSubpage==='announcements')" :page="activePage === 'dashboard' ? 'equipment' : activePage === 'points' ? 'points' : (settingsSubpage==='announcements' ? 'announcements' : 'reports')" :stations="stations" :logs="logs" :operator="currentUser?.name || '管理者'" />
       <LogsView v-else-if="activePage === 'logs'" :logs="logs" @export="exportLogs" />
-      <EmployeesView v-else-if="activePage === 'employees'" :employees="employees" :suspend-employee-id="suspendEmployeeId" @add="addEmployee" @toggle-role="toggleEmployeeRole" @toggle-active="toggleEmployeeActive" @bind-card="updateEmployeeCard" @export="exportEmployees" @import="importEmployeeFile" @template="downloadTemplate" @clear-suspend-target="clearSuspendTarget" />
+      <EmployeesView v-else-if="activePage === 'employees'" :employees="employees" :suspensions="cardSuspensions" :operator="currentUser?.name || '管理者'" :suspend-employee-id="suspendEmployeeId" @bind-card="updateEmployeeCard" @set-suspension="setCardSuspension" @clear-suspend-target="clearSuspendTarget" />
       <div v-else-if="activePage === 'settings' && settingsSubpage === 'qr'"><div class="subpage-back"><button class="btn btn-outline" @click="settingsSubpage = ''">← 返回系統設定</button></div><QRMappingView :stations="stations" @update-qr="updateStationQr" @back="settingsSubpage = ''" /></div>
       <SettingsView v-else-if="activePage === 'settings' && !settingsSubpage" :system-settings="systemSettings" @save-settings="saveSystemSettings" @open-qr="settingsSubpage = 'qr'" @open-announcements="settingsSubpage = 'announcements'" />
     </main>
