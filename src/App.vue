@@ -23,6 +23,17 @@ const qrPurpose = ref('employee')
 const suspendEmployeeId = ref('')
 const inactivitySettings = ref({ enabled: true, idleMinutes: 5, warningSeconds: 30 })
 const qrDisplaySeconds = ref(40)
+const currentDateTime = ref(new Date())
+const employeeStationStats = computed(() => ({
+  total: stations.value.length,
+  charging: stations.value.filter(station => station.status === 'charging').length,
+  available: stations.value.filter(station => station.status === 'available').length,
+  fault: stations.value.filter(station => station.status === 'fault').length
+}))
+const formattedCurrentDateTime = computed(() => new Intl.DateTimeFormat('zh-TW', {
+  year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short',
+  hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+}).format(currentDateTime.value))
 const vehicleOccupancyMinutes = ref(60)
 const systemSettings = computed(() => ({
   ...inactivitySettings.value,
@@ -37,6 +48,7 @@ let inactivityTimer = null
 let warningTimer = null
 let countdownTimer = null
 let displayCountdownTimer = null
+let currentDateTimeTimer = null
 
 const navItems = [
   { id: 'dashboard', label: '設備狀態管理', icon: '▦' },
@@ -128,6 +140,7 @@ function saveSystemSettings(payload) {
 }
 const activityEvents = ['pointerdown','keydown','touchstart','click']
 onMounted(() => {
+  currentDateTimeTimer = setInterval(() => { currentDateTime.value = new Date() }, 1000)
   try {
     const savedSystem = JSON.parse(localStorage.getItem('safc-system-settings') || 'null')
     if (savedSystem) {
@@ -147,6 +160,7 @@ onMounted(() => {
 })
 onUnmounted(() => {
   clearInactivityTimers()
+  clearInterval(currentDateTimeTimer)
   activityEvents.forEach(event => window.removeEventListener(event, resetInactivityTimer))
 })
 watch(currentUser, user => {
@@ -292,19 +306,56 @@ function downloadCsv(filename, rows) {
 <template>
   <EntryScreen v-if="!currentUser" :employees="employees" @choose="mode = $event" @authenticate="authenticate" @manage-demo="enterManagementDemo" @back="mode = ''" />
   <div v-else-if="mode === 'charge'" class="employee-shell">
-    <header class="employee-header">
-      <div><h1>選擇充電設備</h1><p>僅可選擇目前可使用的充電位置</p></div>
-      <div class="account-actions"><span class="account-name">{{ currentUser.name }}（{{ currentUser.id }}）</span><span v-if="inactivitySettings.enabled" class="idle-clock" title="閒置自動登出倒數"><span class="idle-clock-dot"></span>{{ formatRemaining(showInactivityWarning ? inactivityCountdown : inactivityRemaining) }}</span><button class="btn btn-light" @click="logout">登出</button></div>
+    <header class="employee-dashboard-header">
+      <div class="employee-dashboard-brand">
+        <div class="employee-dashboard-brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none"><path d="M16 7v9m16-9v9M13 16h22v6a11 11 0 0 1-22 0v-6Zm11 17v9" /></svg>
+        </div>
+        <div class="employee-dashboard-title">
+          <h1>電動車充電樁中央監控看板</h1>
+          <div class="employee-dashboard-subtitle"><span class="employee-dashboard-eyebrow"><span class="employee-live-dot"></span> LIVE</span><p>{{ formattedCurrentDateTime }}</p></div>
+        </div>
+      </div>
+      <div class="employee-dashboard-account">
+        <div class="employee-account-identity"><strong>{{ currentUser.name }}</strong><span>{{ currentUser.id }}</span></div>
+        <span v-if="inactivitySettings.enabled" class="idle-clock" title="閒置自動登出倒數"><span class="idle-clock-dot"></span>{{ formatRemaining(showInactivityWarning ? inactivityCountdown : inactivityRemaining) }}</span>
+        <button class="btn btn-light" @click="logout">登出</button>
+      </div>
+      <div class="employee-dashboard-stats" aria-label="充電設備狀態統計">
+        <div class="employee-dashboard-stat"><span>設備總數</span><strong>{{ employeeStationStats.total }}</strong></div>
+        <div class="employee-dashboard-stat is-charging"><span>使用中</span><strong>{{ employeeStationStats.charging }}</strong></div>
+        <div class="employee-dashboard-stat is-available"><span>可使用</span><strong>{{ employeeStationStats.available }}</strong></div>
+        <div class="employee-dashboard-stat is-fault"><span>故障異常</span><strong>{{ employeeStationStats.fault }}</strong></div>
+      </div>
     </header>
-    <div class="helper-banner">僅可選擇「可使用」的充電位置。選擇設備後，系統會顯示對應 QR Code。</div>
     <div class="station-grid employee-grid">
-      <article v-for="station in stations" :key="station.id" class="station-card selectable-station" :class="[`station-state-${station.status}`, { disabled: station.status !== 'available' }]" :role="station.status === 'available' ? 'button' : undefined" :tabindex="station.status === 'available' ? 0 : undefined" @click="station.status === 'available' && openQr(station, 'employee')" @keydown.enter.prevent="station.status === 'available' && openQr(station, 'employee')" @keydown.space.prevent="station.status === 'available' && openQr(station, 'employee')">
-        <div class="station-top"><strong>{{ station.id }}</strong><span class="status" :class="station.status">{{ statusLabels[station.status] }}</span></div>
-        
-        <button class="btn" :class="station.status === 'available' ? 'btn-primary' : 'btn-disabled'" :disabled="station.status !== 'available'" @click.stop="openQr(station, 'employee')">
-          {{ station.status === 'available' ? '選擇此設備' : '目前無法使用' }}
+      <article v-for="station in stations" :key="station.id" class="station-card selectable-station employee-station-card" :class="[`station-state-${station.status}`, { disabled: station.status !== 'available' }]">
+        <div class="station-top"><strong>{{ station.id }}</strong><span class="status employee-station-status" :class="station.status">
+          <svg v-if="station.status==='available'" viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="m6.5 10 2.2 2.2 4.8-5"/></svg>
+          <svg v-else-if="station.status==='charging'" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m11.3 2.5-6 8h4.5l-1.1 7 6-9h-4.5l1.1-6Z"/></svg>
+          <svg v-else-if="station.status==='fault'" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 2.5 18 17H2L10 2.5Z"/><path d="M10 7v4m0 3h.01"/></svg>
+          <svg v-else-if="station.status==='maintenance'" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M12 3a5 5 0 0 0-6 6l-4 4a2.1 2.1 0 0 0 3 3l4-4a5 5 0 0 0 6-6l-3 3-3-3 3-3Z"/></svg>
+          <svg v-else viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 7a11 11 0 0 1 14 0M5.5 10a7 7 0 0 1 9 0M8 13a3 3 0 0 1 4 0M10 16h.01M2.5 2.5l15 15"/></svg>
+          {{ statusLabels[station.status] }}
+        </span></div>
+        <div class="station-charge-icon" :class="`station-charge-icon-${station.status}`" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <template v-if="station.status==='available'"><circle cx="24" cy="24" r="17"/><path d="m16 24 5 5 11-11"/></template>
+            <template v-else-if="station.status==='charging'"><path d="M16 5v10M32 5v10M13 15h22v6a11 11 0 0 1-22 0v-6ZM24 32v11"/><path d="m26 17-7 10h6l-3 7 10-12h-7l2-5Z"/></template>
+            <template v-else-if="station.status==='fault'"><path d="M24 5 44 41H4L24 5Z"/><path d="M24 17v11m0 6h.02"/></template>
+            <template v-else-if="station.status==='maintenance'"><path d="M28 8a11 11 0 0 0-13 14L5 32a5 5 0 0 0 7 7l10-10A11 11 0 0 0 36 16l-7 7-7-7 6-8Z"/></template>
+            <template v-else><path d="M8 18a24 24 0 0 1 32 0M13 24a16 16 0 0 1 22 0M19 30a7 7 0 0 1 10 0M24 37h.02"/><path d="m7 7 34 34"/></template>
+          </svg>
+        </div>
+        <div class="employee-station-copy">
+          <strong>{{ station.status === 'available' ? '閒置待機' : station.status === 'charging' ? '充電中' : statusLabels[station.status] }}</strong>
+          <small>{{ station.status === 'available' ? 'READY · 隨時可供使用' : station.status === 'charging' ? 'IN USE · 車輛已連接供電' : station.status === 'fault' ? '目前無法使用' : station.status === 'maintenance' ? '設備維護中' : '設備目前離線' }}</small>
+        </div>
+        <button v-if="station.status === 'available'" class="employee-station-action" type="button" @click="openQr(station, 'employee')">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v6h-6v-2"/></svg>
+          取得 QR Code
         </button>
-        
+        <div v-else class="employee-station-occupancy" aria-disabled="true"><span class="employee-occupancy-dot"></span>{{ station.status === 'charging' ? '機台占用中' : '目前無法使用' }}</div>
       </article>
     </div>
   </div>

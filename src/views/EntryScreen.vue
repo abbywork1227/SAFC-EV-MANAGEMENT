@@ -11,7 +11,7 @@ const demoAccount = ref('admin')
 const demoPassword = ref('123456')
 const started = ref(false)
 const slides = ref([
-  { image: '/announcement-merck.webp', fallback: '/announcement-merck.webp', alt: '客戶充電樁使用須知公告示意' },
+  { image: '/ev-demo-corporate.svg', fallback: '/ev-demo-corporate.svg', alt: '企業電動車充電場域示意' },
   { image: 'https://static.wixstatic.com/media/e8a42a_feb594272bd74eba8dd8653695c721f7~mv2.png/v1/fill/w_1024%2Ch_576%2Cal_c/e8a42a_feb594272bd74eba8dd8653695c721f7~mv2.png', fallback: '/ev-demo-corporate.svg', alt: '企業電動車充電場域示意' },
   { image: 'https://promwad.com/sites/default/files/predictive-maintenance-ev-charging.jpg', fallback: '/ev-demo-safety.svg', alt: '電動車充電安全公告示意' }
 ])

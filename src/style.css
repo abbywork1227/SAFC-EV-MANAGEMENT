@@ -647,3 +647,197 @@ body{background:#f5f2f8;color:#35115f}
 @media(max-width:1450px){.stats-cards.status-six{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:760px){.stats-cards.status-six{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.stats-cards.status-six{grid-template-columns:1fr}}
+
+/* Requested EV equipment palette; scoped so other pages retain their existing colors. */
+.employee-grid .station-card .station-top strong,
+.management-station-card .station-top strong{color:#42127A}
+.employee-grid .station-card.selectable-station{border:1px solid #D9DEE6!important;background:#F1F3F6!important;box-shadow:none;transition:background .16s ease,border-color .16s ease,box-shadow .16s ease,transform .16s ease}
+.employee-grid .station-card.selectable-station.station-state-available{border-color:#23966D!important;background:#fff!important;cursor:pointer}
+.employee-grid .station-card.selectable-station.station-state-available:hover{border-color:#147B58!important;background:#E5F5EF!important;box-shadow:0 5px 14px rgba(20,123,88,.14);transform:translateY(-2px)}
+.employee-grid .station-card.selectable-station.station-state-available:focus-visible{outline:3px solid #23966D;outline-offset:2px}
+.employee-grid .station-card.selectable-station.station-state-charging{background:#F1F3F6!important;cursor:not-allowed}
+.employee-grid .station-card.selectable-station.station-state-fault,
+.employee-grid .station-card.selectable-station.station-state-offline,
+.employee-grid .station-card.selectable-station.station-state-maintenance{background:#F1F3F6!important;cursor:not-allowed}
+.employee-grid .station-card.selectable-station:not(.station-state-available):hover{background:#F1F3F6!important;box-shadow:none;transform:none}
+.employee-grid .station-card.selectable-station.station-state-available .status{background:#E5F5EF!important;color:#147B58!important}
+.employee-grid .station-card.selectable-station.station-state-charging .status{background:#FFF3D1!important;color:#93630A!important}
+.employee-grid .station-card.selectable-station.station-state-fault .status{background:#FDEAEA!important;color:#B73535!important}
+.employee-grid .station-card.selectable-station.station-state-offline .status,
+.employee-grid .station-card.selectable-station.station-state-maintenance .status{background:#EEF0F3!important;color:#667085!important}
+.employee-grid .station-card.selectable-station.station-state-offline .station-top strong{color:#68758A}
+.management-station-card{border:1px solid #D9DEE6!important;transition:none!important}
+.management-station-card.station-state-available,
+.management-station-card.station-state-charging,
+.management-station-card.station-state-fault,
+.management-station-card.station-state-offline,
+.management-station-card.station-state-maintenance{border:1px solid #D9DEE6!important}
+.management-station-card.station-state-available{background:#E5F7FA!important}
+.management-station-card.station-state-charging{background:#FFF6D6!important}
+.management-station-card.station-state-fault,
+.management-station-card.station-state-offline,
+.management-station-card.station-state-maintenance{background:#F1F3F6!important}
+.management-station-card.station-state-available .status{background:#E5F7FA!important;color:#42127A!important}
+.management-station-card.station-state-charging .status{background:#FFF6D6!important;color:#42127A!important}
+.management-station-card.station-state-fault .status{background:#F1F3F6!important;color:#B94B55!important}
+.management-station-card.station-state-offline .status,
+.management-station-card.station-state-maintenance .status{background:#F1F3F6!important;color:#68758A!important}
+.employee-grid .station-charge-icon{align-self:center;display:grid;place-items:center;width:56px;height:56px;flex:0 0 56px;border-radius:17px;background:#E5F5EF;color:#23966D}
+.employee-grid .station-charge-icon svg{display:block;width:48px;height:48px;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.employee-grid .station-charge-icon-charging{background:#FFF3D1;color:#D6A300}
+.employee-grid .station-charge-icon-fault{background:#FDEAEA;color:#B73535}
+.employee-grid .station-charge-icon-maintenance,
+.employee-grid .station-charge-icon-offline{background:#EEF0F3;color:#AAB3C0}
+.employee-grid .station-charge-hint{align-self:center;margin-top:-8px;color:#68758A;font-size:11px;line-height:14px;text-align:center}
+.employee-grid .station-card.selectable-station.station-state-available .station-charge-hint{color:#147B58}
+
+/* User equipment dashboard header and state cards. Scoped to employee selection only. */
+.employee-dashboard-header{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:20px;overflow:hidden;margin:0 0 18px;padding:22px 28px 0;border-radius:20px;background:#35105f;color:#fff;box-shadow:0 12px 28px rgba(53,16,95,.16)}
+.employee-dashboard-header::after{position:absolute;z-index:-1;top:-112px;right:-56px;width:300px;height:300px;border-radius:50%;background:#ffd400;content:"";opacity:.96}
+.employee-dashboard-brand{display:flex;align-items:center;gap:17px;min-width:0}
+.employee-dashboard-brand-icon{display:grid;place-items:center;width:66px;height:66px;flex:0 0 66px;border-radius:50%;background:#ffd400;color:#35105f}
+.employee-dashboard-brand-icon svg{width:38px;height:38px;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+.employee-dashboard-title{min-width:0}
+.employee-dashboard-eyebrow{display:inline-flex;align-items:center;gap:7px;margin:0;padding:4px 9px;border:1px solid rgba(255,255,255,.2);border-radius:999px;background:rgba(255,255,255,.1);color:#fff;font-size:10px;font-weight:800;letter-spacing:.8px;line-height:1}
+.employee-live-dot{width:7px;height:7px;border-radius:50%;background:#36d49b;box-shadow:0 0 0 4px #36d49b24}
+.employee-dashboard-title h1{margin:0;color:#fff;font-size:clamp(21px,2.4vw,30px);line-height:1.35;letter-spacing:.4px}
+.employee-dashboard-subtitle{display:flex;align-items:center;gap:10px;margin-top:7px}
+.employee-dashboard-title p{margin:0;color:#d7c9e9;font-size:12px;font-variant-numeric:tabular-nums}
+.employee-dashboard-account{position:relative;z-index:1;display:flex;align-items:center;justify-content:flex-end;gap:12px}
+.employee-account-identity{display:grid;gap:2px;text-align:right;color:#35105f}
+.employee-account-identity strong{font-size:14px}.employee-account-identity span{font-size:11px;opacity:.76}
+.employee-dashboard-account .idle-clock{border-color:#d9c9ef;background:#f5efff;color:#4b1d87}
+.employee-dashboard-account .btn-light{background:#fff;color:#35105f}
+.employee-dashboard-stats{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:4px -28px 0;padding:13px 28px 16px;background:#2b084e}
+.employee-dashboard-stat{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;padding:0 20px;border-right:1px solid #ffffff24;color:#fff}
+.employee-dashboard-stat:first-child{padding-left:0}.employee-dashboard-stat:last-child{padding-right:0;border-right:0}
+.employee-dashboard-stat span{font-size:12px;color:#e4d9ef}.employee-dashboard-stat strong{font-size:25px;line-height:1;font-variant-numeric:tabular-nums}
+.employee-dashboard-stat.is-charging strong{color:#20c3d2}.employee-dashboard-stat.is-available strong{color:#ffd400}.employee-dashboard-stat.is-fault strong{color:#ff9da5}
+.employee-helper-banner{margin-bottom:18px}
+.employee-grid .employee-station-card{position:relative;isolation:isolate;overflow:hidden;min-height:245px;padding:18px 18px 16px;border-radius:15px;gap:10px;cursor:default}
+.employee-grid .employee-station-card::before{position:absolute;inset:0 0 auto;height:5px;background:#aab3c0;content:""}
+.employee-grid .employee-station-card .station-top{position:relative;z-index:1}
+.employee-grid .employee-station-card .station-top strong{color:#42127a}
+.employee-grid .employee-station-card .status{padding:7px 11px;font-size:11px}
+.employee-grid .employee-station-card{border:1px solid #d9dee6!important;background:#fff!important;box-shadow:0 3px 12px rgba(46,32,69,.045);transition:background .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease}
+.employee-grid .employee-station-card.station-state-available{border-color:#e5c64c!important;background:#fffdf4!important}
+.employee-grid .employee-station-card.station-state-available::before{background:#ffd400}
+.employee-grid .employee-station-card.station-state-available .employee-station-status{background:#fff4c2!important;color:#42127a!important}
+.employee-grid .employee-station-card.station-state-available:hover{border-color:#d5a900!important;background:#fff4c4!important;box-shadow:0 7px 18px #8b6d111c;transform:translateY(-2px)}
+.employee-grid .employee-station-card.station-state-charging{border-color:#54c5cf!important;background:#f7fcfc!important}
+.employee-grid .employee-station-card.station-state-charging::before{background:#20b8c8}
+.employee-grid .employee-station-card.station-state-charging .employee-station-status{background:#e2f7f9!important;color:#118d99!important}
+.employee-grid .employee-station-card.station-state-fault{border-color:#e59a9f!important;background:#fffafa!important}
+.employee-grid .employee-station-card.station-state-fault::before,.employee-grid .employee-station-card.station-state-maintenance::before{background:#d94650}
+.employee-grid .employee-station-card.station-state-maintenance{border-color:#e59a9f!important;background:#fffafa!important}
+.employee-grid .employee-station-card.station-state-fault .employee-station-status,.employee-grid .employee-station-card.station-state-maintenance .employee-station-status{background:#fdebed!important;color:#c43e49!important}
+.employee-grid .employee-station-card.station-state-offline{border-color:#cbd1da!important;background:#f8f9fb!important}
+.employee-grid .employee-station-card.station-state-offline::before{background:#aab3c0}
+.employee-grid .employee-station-card.station-state-offline .employee-station-status{background:#eef0f3!important;color:#697586!important}
+.employee-grid .employee-station-card:not(.station-state-available):hover{box-shadow:0 3px 12px rgba(46,32,69,.045)!important;transform:none!important}
+.employee-station-status{display:inline-flex;align-items:center;gap:5px;border:1px solid rgba(75,22,136,.06);box-shadow:0 1px 2px rgba(31,41,55,.05)}
+.employee-station-status svg{width:14px;height:14px;flex:0 0 14px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.employee-grid .employee-station-card.station-charge-icon{width:62px;height:62px;flex:0 0 62px;margin:2px auto 0;border-radius:18px;background:#fff0ae;color:#967000}
+.employee-grid .employee-station-card .station-charge-icon svg{width:45px;height:45px;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.employee-grid .employee-station-card.station-state-available .station-charge-icon{background:#ffd400;color:#4b1688}
+.employee-grid .employee-station-card.station-state-charging .station-charge-icon{background:#c9f0f3;color:#1395a2}
+.employee-grid .employee-station-card.station-state-fault .station-charge-icon,.employee-grid .employee-station-card.station-state-maintenance .station-charge-icon{background:#fdebed;color:#c4434b}
+.employee-grid .employee-station-card.station-state-offline .station-charge-icon{background:#e5e8ed;color:#8993a2}
+.employee-station-copy{display:grid;justify-items:center;gap:3px;text-align:center}
+.employee-station-copy strong{color:#42127a;font-size:15px}.employee-station-copy small{color:#69778c;font-size:11px;line-height:1.5}
+.employee-station-action{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:43px;margin-top:auto;border:0;border-radius:9px;background:#ffd400;color:#35105f;font-size:13px;font-weight:800;transition:background .15s,transform .15s,box-shadow .15s}
+.employee-station-action svg{width:19px;height:19px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.employee-station-action:hover{background:#f0c600;box-shadow:0 4px 10px #8b6d1126;transform:translateY(-1px)}
+.employee-station-action:focus-visible{outline:3px solid #35105f;outline-offset:2px}
+.employee-station-action.is-disabled{background:#e8ebf0;color:#9aa5b4;cursor:not-allowed}
+.employee-dashboard-stats{border:1px solid rgba(255,255,255,.13);border-bottom:0;border-radius:16px 16px 0 0;background:rgba(20,5,38,.34);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+@media(max-width:760px){
+ .employee-dashboard-header{grid-template-columns:1fr;padding:19px 18px 0;border-radius:16px}
+ .employee-dashboard-header::after{top:-115px;right:-140px;width:260px;height:260px}
+ .employee-dashboard-brand{gap:12px}.employee-dashboard-brand-icon{width:52px;height:52px;flex-basis:52px}.employee-dashboard-brand-icon svg{width:31px;height:31px}
+ .employee-dashboard-eyebrow{font-size:9px}
+ .employee-dashboard-account{justify-content:flex-start;flex-wrap:wrap}.employee-account-identity{display:flex;gap:7px;text-align:left;color:#fff}.employee-dashboard-account .idle-clock{padding:7px 9px;font-size:12px}
+ .employee-dashboard-stats{margin:0 -18px 0;padding:12px 18px 14px}
+ .employee-dashboard-stat{grid-template-columns:1fr;justify-items:center;gap:5px;padding:0 7px;text-align:center}
+ .employee-dashboard-stat span{font-size:10px}.employee-dashboard-stat strong{font-size:22px}
+}
+@media(max-width:480px){.employee-dashboard-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 0}.employee-dashboard-stat:nth-child(2){border-right:0}.employee-dashboard-stat:nth-child(3){padding-left:0}.employee-dashboard-stat{justify-items:start;text-align:left}.employee-dashboard-header::after{opacity:.72}.employee-grid .employee-station-card{min-height:225px}}
+
+/* Final user-card state colors and the charging occupancy footer. */
+.employee-grid .station-card.selectable-station.employee-station-card.station-state-available{border-color:#e2b900!important;background:#fffdf7!important}
+.employee-grid .station-card.selectable-station.employee-station-card.station-state-available::before{background:#ffd400}
+.employee-grid .station-card.selectable-station.employee-station-card.station-state-available:hover{border-color:#d4aa00!important;background:#fff6d9!important;box-shadow:0 7px 18px rgba(148,112,0,.14)!important;transform:translateY(-2px)!important}
+.employee-grid .station-card.selectable-station.employee-station-card.station-state-available .employee-station-status{background:#fff2bd!important;color:#42127a!important}
+.employee-grid .station-card.selectable-station.employee-station-card.station-state-charging{border-color:#58c4ce!important;background:#fbfeff!important}
+.employee-grid .station-card.selectable-station.employee-station-card.station-state-charging::before{background:#20b8c8}
+.employee-grid .station-card.selectable-station.employee-station-card.station-state-charging:hover{border-color:#58c4ce!important;background:#fbfeff!important;box-shadow:0 3px 12px rgba(46,32,69,.045)!important;transform:none!important}
+.employee-grid .station-card.selectable-station.employee-station-card.station-state-charging .employee-station-status{background:#e2f7f9!important;color:#118d99!important}
+.employee-grid .station-card.selectable-station.employee-station-card.station-state-fault{border-color:#e59a9f!important;background:#fffafa!important}
+.employee-grid .station-card.selectable-station.employee-station-card.station-state-fault::before,.employee-grid .station-card.selectable-station.employee-station-card.station-state-maintenance::before{background:#d94650}
+.employee-grid .station-card.selectable-station.employee-station-card.station-state-maintenance{border-color:#e59a9f!important;background:#fffafa!important}
+.employee-grid .station-card.selectable-station.employee-station-card.station-state-fault .employee-station-status,.employee-grid .station-card.selectable-station.employee-station-card.station-state-maintenance .employee-station-status{background:#fdebed!important;color:#c43e49!important}
+.employee-grid .station-card.selectable-station.employee-station-card.station-state-offline{border-color:#cbd1da!important;background:#f8f9fb!important}
+.employee-grid .station-card.selectable-station.employee-station-card.station-state-offline::before{background:#aab3c0}
+.employee-grid .station-card.selectable-station.employee-station-card.station-state-offline .employee-station-status{background:#eef0f3!important;color:#697586!important}
+.employee-station-occupancy{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:43px;margin-top:auto;border-top:1px solid #e6ebf1;color:#7a8798;font-size:12px;font-weight:650}
+.employee-occupancy-dot{width:9px;height:9px;border-radius:50%;background:#aab4c2;box-shadow:0 0 0 3px #aab4c222}
+
+/* Final layout refinements from the latest visual reference. */
+.employee-dashboard-header{padding-bottom:18px}
+.employee-dashboard-header .employee-dashboard-stats{margin:12px 0 0;padding:13px 18px 15px;border:1px solid rgba(255,255,255,.16);border-radius:14px;background:rgba(23,5,43,.43);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.employee-shell .employee-grid{grid-template-columns:repeat(5,minmax(0,1fr));overflow:visible}
+.employee-shell .employee-grid .employee-station-card .station-charge-icon{background:transparent!important;border-radius:0;box-shadow:none}
+.employee-shell .employee-grid .employee-station-card.station-state-available .station-charge-icon{color:#4b1688}
+.employee-shell .employee-grid .employee-station-card.station-state-charging .station-charge-icon{color:#1395a2}
+.employee-shell .employee-grid .employee-station-card.station-state-fault .station-charge-icon,.employee-shell .employee-grid .employee-station-card.station-state-maintenance .station-charge-icon{color:#c4434b}
+.employee-shell .employee-grid .employee-station-card.station-state-offline .station-charge-icon{color:#8993a2}
+.employee-station-occupancy{border-top:1px solid #e6ebf1;background:transparent;border-radius:0;box-shadow:none;color:#7a8798}
+@media(max-width:1200px){.employee-shell .employee-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:900px){.employee-shell .employee-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:620px){.employee-shell .employee-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.employee-shell .employee-grid{grid-template-columns:1fr}}
+@media(max-width:760px){.employee-dashboard-header{padding-bottom:16px}.employee-dashboard-header .employee-dashboard-stats{margin:12px 0 0;padding:12px 14px 14px}}
+
+/* Match the confirmed user-side status palette on the admin equipment list only. */
+.management-list-block .management-station-card{position:relative;overflow:hidden;border-width:1px!important;border-style:solid!important;border-radius:15px;box-shadow:0 3px 12px rgba(46,32,69,.045)}
+.management-list-block .management-station-card::before{position:absolute;inset:0 0 auto;height:5px;background:#aab3c0;content:""}
+.management-list-block .management-station-card.station-state-available{border-color:#e2b900!important;background:#fffdf7!important}
+.management-list-block .management-station-card.station-state-available::before{background:#ffd400}
+.management-list-block .management-station-card.station-state-available .status{background:#fff2bd!important;color:#42127a!important}
+.management-list-block .management-station-card.station-state-charging{border-color:#58c4ce!important;background:#fbfeff!important}
+.management-list-block .management-station-card.station-state-charging::before{background:#20b8c8}
+.management-list-block .management-station-card.station-state-charging .status{background:#e2f7f9!important;color:#118d99!important}
+.management-list-block .management-station-card.station-state-fault,.management-list-block .management-station-card.station-state-maintenance{border-color:#e59a9f!important;background:#fffafa!important}
+.management-list-block .management-station-card.station-state-fault::before,.management-list-block .management-station-card.station-state-maintenance::before{background:#d94650}
+.management-list-block .management-station-card.station-state-fault .status,.management-list-block .management-station-card.station-state-maintenance .status{background:#fdebed!important;color:#c43e49!important}
+.management-list-block .management-station-card.station-state-offline{border-color:#cbd1da!important;background:#f8f9fb!important}
+.management-list-block .management-station-card.station-state-offline::before{background:#aab3c0}
+.management-list-block .management-station-card.station-state-offline .status{background:#eef0f3!important;color:#697586!important}
+.management-list-block .management-station-card{min-height:205px;padding:18px;gap:10px}
+.management-list-block .management-card-actions{display:flex;align-items:center;width:100%;min-height:42px;margin-top:auto}
+.management-list-block .management-card-actions .btn{width:100%;min-height:42px;margin:0;align-self:stretch;border-radius:9px;font-size:13px;font-weight:750}
+.management-list-block .management-card-actions .management-card-settings-action{border:1px solid #e2b900!important;background:#ffd400!important;color:#42127a!important;box-shadow:0 2px 5px rgba(148,112,0,.1)}
+.management-list-block .management-card-actions .management-card-settings-action:hover{border-color:#d4aa00!important;background:#f0c600!important;box-shadow:0 4px 10px rgba(148,112,0,.16)}
+.management-list-block .management-card-actions .management-card-release-action{border:1px solid #efc1c4!important;background:#fdebed!important;color:#b73542!important}
+.management-list-block .management-card-actions .management-card-release-action:hover{border-color:#e59a9f!important;background:#fbdcdf!important}
+.management-list-block .management-card-footer{width:100%;border-top:1px solid #e3e8ef;padding-top:10px}
+.management-list-block .management-card-meta{display:flex;align-items:center;justify-content:center;gap:7px;min-height:22px;margin:0;padding:0;text-align:center;font-size:12px;line-height:1.45}
+.management-list-block .management-card-meta svg{width:16px;height:16px;flex:0 0 16px;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.management-list-block .management-card-meta span{color:inherit}
+.management-list-block .management-card-meta strong{color:#42127a;font-weight:750}
+.management-list-block .management-card-meta.is-system{color:#718096}
+.management-list-block .management-card-meta.is-manual{color:#b94b55}
+.management-list-block .station-current-user.management-card-meta{color:#118d99}
+
+/* Report cards show the shared time scope beside each chart heading. */
+.report-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 0 8px}
+.report-panel-heading h3{margin:0!important}
+.report-scope-badge{display:inline-flex;align-items:center;flex:0 0 auto;padding:6px 10px;border:1px solid #e5dcef;border-radius:999px;background:#f7f3fb;color:#5d3a82;font-size:12px;font-weight:650;line-height:1.3;white-space:nowrap}
+.report-description{margin:0 0 10px!important;font-size:12px!important;line-height:1.5}
+.report-level-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex:0 0 auto}
+.report-back-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:8px 13px;border:1px solid #d9c9eb!important;border-radius:10px!important;background:#f8f4fc!important;color:#4b1688!important;font-weight:700!important;white-space:nowrap;transition:background .16s,border-color .16s,color .16s,box-shadow .16s}
+.report-back-button svg{width:16px;height:16px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.report-back-button:hover{border-color:#4b1688!important;background:#4b1688!important;color:#fff!important;box-shadow:0 4px 10px rgba(75,22,136,.16)}
+.report-back-button:focus-visible{outline:3px solid rgba(255,212,0,.65);outline-offset:2px}
+@media(max-width:560px){.report-panel-heading{align-items:flex-start;flex-wrap:wrap;gap:6px}.report-scope-badge{font-size:11px}}
+@media(max-width:760px){.report-level-actions{width:100%;justify-content:space-between;flex-wrap:wrap}}
