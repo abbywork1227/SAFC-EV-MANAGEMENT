@@ -173,6 +173,12 @@ function authenticate(uid) {
   if (mode.value === 'manage') activePage.value = 'dashboard'
   return { ok: true }
 }
+function enterManagementDemo() {
+  mode.value = 'manage'
+  currentUser.value = employees.value.find(employee => employee.role === '管理者' && employee.active)
+    || { id: 'DEMO-ADMIN', name: '展示管理者', dept: '管理部', role: '管理者', active: true }
+  activePage.value = 'dashboard'
+}
 function toggleEmployeeRole(id) {
   const employee = employees.value.find(e => e.id === id)
   if (!employee) return
@@ -284,7 +290,7 @@ function downloadCsv(filename, rows) {
 </script>
 
 <template>
-  <EntryScreen v-if="!currentUser" :employees="employees" @choose="mode = $event" @authenticate="authenticate" @back="mode = ''" />
+  <EntryScreen v-if="!currentUser" :employees="employees" @choose="mode = $event" @authenticate="authenticate" @manage-demo="enterManagementDemo" @back="mode = ''" />
   <div v-else-if="mode === 'charge'" class="employee-shell">
     <header class="employee-header">
       <div><h1>選擇充電設備</h1><p>僅可選擇目前可使用的充電位置</p></div>

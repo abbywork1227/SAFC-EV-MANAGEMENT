@@ -281,6 +281,20 @@ body{background:#f5f2f8;color:#35115f}
 .card-management-dialog .dialog-actions{margin-top:8px}
 @media(max-width:760px){.card-management-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.card-management-filter{align-items:stretch}.card-management-filter>.filter-field{min-width:100%!important}.card-management-dialog{padding:18px}}
 
+/* Entry screen: keep the existing purple, yellow, white, and neutral palette. */
+.service-selection-screen .entry-card{width:min(920px,calc(100vw - 48px));max-width:920px}
+.service-selection-screen .entry-options{gap:20px;margin-top:32px}
+.service-selection-screen .entry-announcement{position:relative;grid-column:1/-1;height:clamp(110px,20vh,180px);overflow:hidden;border:1px solid #e8e0ef;border-radius:14px;background:#f4f0f8}
+.service-selection-screen .entry-announcement img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
+.service-selection-screen .entry-announcement-dots{position:absolute;left:50%;bottom:10px;display:flex;gap:7px;transform:translateX(-50%);padding:6px 9px;border-radius:999px;background:#24103970}
+.service-selection-screen .entry-announcement-dots i{width:7px;height:7px;border-radius:50%;background:#ffffff80}
+.service-selection-screen .entry-announcement-dots i.active{width:20px;border-radius:8px;background:var(--brand-yellow)}
+.service-selection-screen .entry-option{min-height:220px;align-content:center;padding:30px 24px;border-color:#e5dcef}
+.service-selection-screen .entry-option span{display:grid;place-items:center;width:64px;height:64px;border-radius:18px;background:#f4eef9;color:var(--brand-purple)}
+.service-selection-screen .entry-option:hover{border-color:var(--brand-purple);background:#fbf8ff}
+.service-selection-screen .entry-option:focus-visible{outline:3px solid #e8bd27;outline-offset:3px}
+@media(max-width:560px){.service-selection-screen .entry-card{width:100%;padding:24px 18px}.service-selection-screen .entry-options{grid-template-columns:1fr;gap:12px;margin-top:22px}.service-selection-screen .entry-option{min-height:155px;padding:22px 18px}.service-selection-screen .entry-option small{max-width:270px}}
+
 /* V8.7.1: employee station action button hierarchy */
 .employee-grid .station-card .btn{width:100%;min-height:48px;align-self:stretch;display:flex;align-items:center;justify-content:center;font-size:14px}
 .employee-grid .station-card{gap:14px}

@@ -1,13 +1,15 @@
 <script setup>
-import { ref, watch, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 const props = defineProps({ employees: { type: Array, required: true } })
-const emit = defineEmits(['choose', 'authenticate', 'back'])
+const emit = defineEmits(['choose', 'authenticate', 'back', 'manage-demo'])
 const selected = ref('')
 const uid = ref('A0012345')
 const error = ref('')
 const showCard = ref(false)
+const showManageLogin = ref(false)
+const demoAccount = ref('admin')
+const demoPassword = ref('123456')
 const started = ref(false)
-// Online image references are used for the demo. Local SVG fallbacks keep the kiosk carousel working offline.
 const slides = ref([
   { image: '/announcement-merck.webp', fallback: '/announcement-merck.webp', alt: '客戶充電樁使用須知公告示意' },
   { image: 'https://static.wixstatic.com/media/e8a42a_feb594272bd74eba8dd8653695c721f7~mv2.png/v1/fill/w_1024%2Ch_576%2Cal_c/e8a42a_feb594272bd74eba8dd8653695c721f7~mv2.png', fallback: '/ev-demo-corporate.svg', alt: '企業電動車充電場域示意' },
@@ -15,19 +17,22 @@ const slides = ref([
 ])
 const slideIndex = ref(0)
 let slideTimer
-onMounted(() => { slideTimer = setInterval(() => { if (!started.value) slideIndex.value = (slideIndex.value + 1) % slides.value.length }, 3000) })
-onUnmounted(() => clearInterval(slideTimer))
-watch(selected, () => { error.value = '' })
+onMounted(() => { slideTimer = window.setInterval(() => { if (!started.value) slideIndex.value = (slideIndex.value + 1) % slides.value.length }, 3000) })
+onUnmounted(() => window.clearInterval(slideTimer))
 function handleImageError(slide, event) {
-  if (slide && event.target.src !== new URL(slide.fallback, window.location.origin).href) {
-    slide.image = slide.fallback
-  }
+  if (slide && event.target.src !== new URL(slide.fallback, window.location.origin).href) slide.image = slide.fallback
 }
 function choose(value) {
   selected.value = value
-  showCard.value = true
+  error.value = ''
   emit('choose', value)
+  if (value === 'manage') {
+    showManageLogin.value = true
+    return
+  }
+  showCard.value = true
 }
+function enterManagementDemo() { emit('manage-demo') }
 function submit() {
   const result = emitResult()
   if (!result.ok) error.value = result.message
@@ -39,7 +44,7 @@ function emitResult() {
   emit('authenticate', uid.value.trim())
   return { ok: true }
 }
-function back() { selected.value = ''; showCard.value = false; error.value = ''; emit('back') }
+function back() { selected.value = ''; showCard.value = false; showManageLogin.value = false; error.value = ''; emit('back') }
 </script>
 <template>
   <div class="entry-screen idle-screen" :class="{ 'service-selection-screen': started }" @click.self="started = true">
@@ -58,20 +63,31 @@ function back() { selected.value = ''; showCard.value = false; error.value = '';
       <div class="entry-logo">⚡</div>
       <h1>充電管理中控台</h1>
       <p class="muted">請選擇服務項目</p>
-      <div v-if="!showCard" class="entry-options">
-        <button class="entry-option" @click="choose('charge')"><span>⚡</span><strong>我要充電</strong><small>員工選擇充電設備並取得 QR Code</small></button>
-        <button class="entry-option" @click="choose('manage')"><span>⚙</span><strong>我要管理</strong><small>管理者查看設備與管理資料</small></button>
+      <div v-if="!showCard && !showManageLogin" class="entry-options">
+        <button class="entry-option" @click="choose('charge')"><span aria-hidden="true">⚡</span><strong>充電使用</strong><small>進入示意刷卡流程，選擇充電設備並取得 QR Code</small></button>
+        <button class="entry-option" @click="choose('manage')"><span aria-hidden="true">⚙</span><strong>管理平台</strong><small>直接進入設備狀態與系統管理畫面</small></button>
       </div>
-      <div v-else class="rfid-box">
-        <div class="eyebrow">{{ selected === 'charge' ? '我要充電' : '我要管理' }}</div>
+      <div v-else-if="showCard" class="rfid-box">
+        <div class="eyebrow">充電使用</div>
         <h2>請感應 RFID 卡片</h2>
-        <p class="muted">系統會依卡片權限確認是否可進入此功能</p>
+        <p class="muted">輸入展示用 RFID UID，模擬進入充電使用流程</p>
         <label class="field-label">展示用 RFID UID</label>
         <input v-model="uid" class="text-input" placeholder="輸入 RFID 卡片 UID" @keyup.enter="submit" />
         <button class="btn btn-primary full-width" @click="submit">模擬刷卡驗證</button>
         <p class="error-text" v-if="error">{{ error }}</p>
-        <button class="text-button" @click="back">返回選擇服務</button>
+        <button class="text-button" @click="back">返回入口</button>
         <p class="demo-hint">展示卡片：A0012345 管理者｜A0012346、A0012347 一般員工</p>
+      </div>
+      <div v-else class="rfid-box entry-login-box">
+        <div class="eyebrow">管理平台</div>
+        <h2>管理者登入</h2>
+        <p class="muted">展示模式：輸入欄位僅供畫面示意</p>
+        <label class="field-label" for="demo-account">帳號</label>
+        <input id="demo-account" v-model="demoAccount" class="text-input" autocomplete="username" placeholder="請輸入管理者帳號" @keyup.enter="enterManagementDemo" />
+        <label class="field-label" for="demo-password">密碼</label>
+        <input id="demo-password" v-model="demoPassword" class="text-input" type="password" autocomplete="current-password" placeholder="請輸入密碼" @keyup.enter="enterManagementDemo" />
+        <button class="btn btn-primary full-width" @click="enterManagementDemo">進入管理平台</button>
+        <button class="text-button" @click="back">返回入口</button>
       </div>
     </section>
   </div>
