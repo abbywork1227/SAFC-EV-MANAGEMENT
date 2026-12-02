@@ -9,11 +9,15 @@ import SettingsView from './views/SettingsView.vue'
 import QRMappingView from './views/QRMappingView.vue'
 import QrModal from './components/QrModal.vue'
 import ExtrasView from './views/ExtrasView.vue'
+import AdminAccountsView from './views/AdminAccountsView.vue'
+import { initialAdminAccounts } from './adminAccounts'
 
 const employees = ref(initialEmployees.map(x => ({ ...x })))
 const stations = ref(initialStations.map(x => ({ ...x })))
 const logs = ref(initialLogs.map(x => ({ ...x })))
 const cardSuspensions = ref({})
+const adminAccounts = ref(initialAdminAccounts.map(account => ({ ...account })))
+const currentAdminId = ref('ADMIN-001')
 const mode = ref('')
 const currentUser = ref(null)
 const activePage = ref('dashboard')
@@ -55,6 +59,7 @@ const navItems = [
   { id: 'logs', label: '設備使用紀錄', icon: '≡' },
   { id: 'reports', label: '統計報表', icon: '▥' },
   { id: 'employees', label: '卡片管理', icon: '♙' },
+  { id: 'admin-accounts', label: '管理者帳號管理', icon: '♧' },
   { id: 'points', label: '員工積點（暫定功能）', icon: '★' },
   { id: 'settings', label: '系統設定', icon: '⚙' }
 ]
@@ -62,7 +67,8 @@ const navItems = [
 const pageTitle = computed(() => ({
   dashboard: '設備狀態管理',
   logs: '設備使用紀錄',
-  employees: '卡片管理'
+  employees: '卡片管理',
+  'admin-accounts': '管理者帳號管理'
 }[activePage.value] || navItems.find(x => x.id === activePage.value)?.label || '設備總覽'))
 
 function clearInactivityTimers() {
@@ -256,6 +262,20 @@ function setCardSuspension(uid, suspension) {
   if (suspension) cardSuspensions.value[uid] = suspension
   else delete cardSuspensions.value[uid]
 }
+function addAdminAccount(account) {
+  adminAccounts.value.push({ ...account, id: `ADMIN-${Date.now()}`, createdAt: new Date().toISOString() })
+  alert('管理者新增成功。')
+}
+function updateAdminAccount(payload) {
+  const account = adminAccounts.value.find(item => item.id === payload.id)
+  if (account) Object.assign(account, payload)
+  alert('管理者資料已更新。')
+}
+function deleteAdminAccount(id) {
+  if (id === currentAdminId.value || adminAccounts.value.length <= 1) return
+  adminAccounts.value = adminAccounts.value.filter(account => account.id !== id)
+  alert('管理者已刪除。')
+}
 function importEmployees(rows) {
   const next = rows.map(row => ({
     id: String(row.id || '').trim(), name: String(row.name || '').trim(), dept: row.dept || '未設定',
@@ -380,6 +400,7 @@ function downloadCsv(filename, rows) {
       <ExtrasView v-if="['dashboard','reports','points'].includes(activePage) || (activePage==='settings' && settingsSubpage==='announcements')" :page="activePage === 'dashboard' ? 'equipment' : activePage === 'points' ? 'points' : (settingsSubpage==='announcements' ? 'announcements' : 'reports')" :stations="stations" :logs="logs" :operator="currentUser?.name || '管理者'" />
       <LogsView v-else-if="activePage === 'logs'" :logs="logs" @export="exportLogs" />
       <EmployeesView v-else-if="activePage === 'employees'" :employees="employees" :suspensions="cardSuspensions" :operator="currentUser?.name || '管理者'" :suspend-employee-id="suspendEmployeeId" @bind-card="updateEmployeeCard" @set-suspension="setCardSuspension" @clear-suspend-target="clearSuspendTarget" />
+      <AdminAccountsView v-else-if="activePage === 'admin-accounts'" :accounts="adminAccounts" :current-admin-id="currentAdminId" @create="addAdminAccount" @update="updateAdminAccount" @delete="deleteAdminAccount" />
       <div v-else-if="activePage === 'settings' && settingsSubpage === 'qr'"><div class="subpage-back"><button class="btn btn-outline" @click="settingsSubpage = ''">← 返回系統設定</button></div><QRMappingView :stations="stations" @update-qr="updateStationQr" @back="settingsSubpage = ''" /></div>
       <SettingsView v-else-if="activePage === 'settings' && !settingsSubpage" :system-settings="systemSettings" @save-settings="saveSystemSettings" @open-qr="settingsSubpage = 'qr'" @open-announcements="settingsSubpage = 'announcements'" />
     </main>

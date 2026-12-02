@@ -134,6 +134,12 @@ function confirmSuspend() {
   suspendTarget.value = null
   now.value = Date.now()
 }
+function restoreSuspension(card) {
+  if (card.status !== '停用中' || !card.binding) return
+  emit('set-suspension', card.uid, null)
+  recordChange(card.uid, '停用中', `${card.binding.name}（${card.binding.id}）`, '提前解除停用')
+  now.value = Date.now()
+}
 function formatDateTime(value) {
   return new Intl.DateTimeFormat('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(value))
 }
@@ -172,6 +178,7 @@ function formatDateTime(value) {
         <td class="card-actions">
          <button v-if="card.status==='未綁定'" class="btn btn-small btn-outline" @click="openBind(card)">綁定</button>
          <template v-else-if="card.status==='已綁定'"><button class="btn btn-small btn-outline" @click="openUnbind(card)">解除綁定</button><button class="btn btn-small btn-primary" @click="openSuspend(card)">預約停用</button></template>
+         <button v-else-if="card.status==='停用中'" class="btn btn-small btn-outline" @click="restoreSuspension(card)">解除停用</button>
         </td>
        </tr>
        <tr v-if="!filteredCards.length"><td colspan="7" class="empty-cell">沒有符合條件的卡片</td></tr>
